@@ -1,0 +1,2362 @@
+{
+ "alimentos": {
+  "pan_integral": {
+   "n": "Pan integral",
+   "kcal": 250,
+   "p": 9,
+   "c": 42,
+   "f": 3
+  },
+  "pan_centeno": {
+   "n": "Pan de centeno",
+   "kcal": 230,
+   "p": 8,
+   "c": 45,
+   "f": 1.5
+  },
+  "pan_blanco": {
+   "n": "Pan blanco",
+   "kcal": 265,
+   "p": 9,
+   "c": 50,
+   "f": 3
+  },
+  "wasa": {
+   "n": "Tostas wasa",
+   "kcal": 340,
+   "p": 10,
+   "c": 65,
+   "f": 2
+  },
+  "tortita_arroz": {
+   "n": "Tortitas de arroz",
+   "kcal": 385,
+   "p": 8,
+   "c": 81,
+   "f": 3
+  },
+  "avena_crunchy": {
+   "n": "Cereales avena crunchy",
+   "kcal": 420,
+   "p": 9,
+   "c": 64,
+   "f": 12
+  },
+  "copos_avena": {
+   "n": "Copos de avena",
+   "kcal": 375,
+   "p": 13,
+   "c": 60,
+   "f": 7
+  },
+  "harina_avena": {
+   "n": "Harina de avena",
+   "kcal": 380,
+   "p": 13,
+   "c": 64,
+   "f": 7
+  },
+  "corn_flakes": {
+   "n": "Corn flakes sin azúcar",
+   "kcal": 375,
+   "p": 7,
+   "c": 84,
+   "f": 1
+  },
+  "crema_arroz": {
+   "n": "Crema de arroz",
+   "kcal": 370,
+   "p": 7,
+   "c": 80,
+   "f": 1
+  },
+  "prot_aislado": {
+   "n": "Proteína aislada",
+   "kcal": 380,
+   "p": 82,
+   "c": 5,
+   "f": 3
+  },
+  "prot_concentrado": {
+   "n": "Proteína concentrada",
+   "kcal": 395,
+   "p": 75,
+   "c": 8,
+   "f": 6
+  },
+  "leche_desnatada": {
+   "n": "Leche desnatada",
+   "kcal": 35,
+   "p": 3.4,
+   "c": 4.9,
+   "f": 0.1
+  },
+  "yogur_proteinas": {
+   "n": "Yogur de proteínas",
+   "kcal": 55,
+   "p": 10,
+   "c": 4,
+   "f": 0.2
+  },
+  "yogur_griego_light": {
+   "n": "Yogur griego light",
+   "kcal": 60,
+   "p": 6,
+   "c": 4.5,
+   "f": 2
+  },
+  "queso_batido_0": {
+   "n": "Queso fresco batido 0%",
+   "kcal": 46,
+   "p": 8,
+   "c": 4,
+   "f": 0.2
+  },
+  "cottage": {
+   "n": "Queso cottage",
+   "kcal": 85,
+   "p": 11,
+   "c": 3.5,
+   "f": 3
+  },
+  "jamon_serrano": {
+   "n": "Jamón serrano",
+   "kcal": 195,
+   "p": 30,
+   "c": 0,
+   "f": 8
+  },
+  "jamon_cocido": {
+   "n": "Jamón cocido",
+   "kcal": 110,
+   "p": 17,
+   "c": 1.5,
+   "f": 4
+  },
+  "pavo_fiambre": {
+   "n": "Pavo fiambre",
+   "kcal": 90,
+   "p": 17,
+   "c": 2,
+   "f": 1.5
+  },
+  "huevo": {
+   "n": "Huevo",
+   "kcal": 143,
+   "p": 12.5,
+   "c": 0.7,
+   "f": 10
+  },
+  "claras": {
+   "n": "Claras",
+   "kcal": 48,
+   "p": 10.5,
+   "c": 0.7,
+   "f": 0.2
+  },
+  "pollo_pechuga": {
+   "n": "Pechuga de pollo",
+   "kcal": 110,
+   "p": 23,
+   "c": 0,
+   "f": 1.5
+  },
+  "pollo_contramuslo": {
+   "n": "Contramuslo",
+   "kcal": 150,
+   "p": 19,
+   "c": 0,
+   "f": 8
+  },
+  "muslitos": {
+   "n": "Muslitos de pollo (con hueso)",
+   "kcal": 120,
+   "p": 16,
+   "c": 0,
+   "f": 6
+  },
+  "hamburguesa_pollo": {
+   "n": "Hamburguesa de pollo",
+   "kcal": 140,
+   "p": 18,
+   "c": 2,
+   "f": 6
+  },
+  "ternera_magra": {
+   "n": "Ternera magra picada",
+   "kcal": 135,
+   "p": 21,
+   "c": 0,
+   "f": 5
+  },
+  "ternera_filete": {
+   "n": "Ternera filete",
+   "kcal": 120,
+   "p": 22,
+   "c": 0,
+   "f": 3
+  },
+  "cerdo_solomillo": {
+   "n": "Solomillo de cerdo",
+   "kcal": 120,
+   "p": 21,
+   "c": 0,
+   "f": 4
+  },
+  "pavo_solomillo": {
+   "n": "Solomillo de pavo",
+   "kcal": 105,
+   "p": 22,
+   "c": 0,
+   "f": 2
+  },
+  "salmon": {
+   "n": "Salmón",
+   "kcal": 200,
+   "p": 20,
+   "c": 0,
+   "f": 13
+  },
+  "lubina": {
+   "n": "Lubina",
+   "kcal": 105,
+   "p": 19,
+   "c": 0,
+   "f": 2.5
+  },
+  "merluza": {
+   "n": "Merluza",
+   "kcal": 80,
+   "p": 17,
+   "c": 0,
+   "f": 1
+  },
+  "dorada": {
+   "n": "Dorada",
+   "kcal": 100,
+   "p": 19,
+   "c": 0,
+   "f": 2.5
+  },
+  "pescado_blanco": {
+   "n": "Pescado blanco",
+   "kcal": 85,
+   "p": 18,
+   "c": 0,
+   "f": 1
+  },
+  "bacalao": {
+   "n": "Bacalao",
+   "kcal": 80,
+   "p": 18,
+   "c": 0,
+   "f": 0.7
+  },
+  "langostinos": {
+   "n": "Langostinos",
+   "kcal": 90,
+   "p": 19,
+   "c": 0,
+   "f": 1.5
+  },
+  "sepia": {
+   "n": "Sepia",
+   "kcal": 80,
+   "p": 16,
+   "c": 1,
+   "f": 1.2
+  },
+  "atun_lata": {
+   "n": "Atún al natural (escurrido)",
+   "kcal": 110,
+   "p": 25,
+   "c": 0,
+   "f": 1
+  },
+  "patata": {
+   "n": "Patata",
+   "kcal": 77,
+   "p": 2,
+   "c": 17,
+   "f": 0.1
+  },
+  "batata": {
+   "n": "Batata",
+   "kcal": 86,
+   "p": 1.6,
+   "c": 20,
+   "f": 0.1
+  },
+  "arroz": {
+   "n": "Arroz (crudo)",
+   "kcal": 360,
+   "p": 7,
+   "c": 79,
+   "f": 0.6
+  },
+  "pasta_integral": {
+   "n": "Pasta integral (cruda)",
+   "kcal": 340,
+   "p": 13,
+   "c": 64,
+   "f": 2.5
+  },
+  "cuscus": {
+   "n": "Cuscús (crudo)",
+   "kcal": 360,
+   "p": 13,
+   "c": 73,
+   "f": 1.5
+  },
+  "lentejas_secas": {
+   "n": "Lentejas (secas)",
+   "kcal": 350,
+   "p": 24,
+   "c": 60,
+   "f": 1.5
+  },
+  "garbanzos_secos": {
+   "n": "Garbanzos (secos)",
+   "kcal": 360,
+   "p": 20,
+   "c": 55,
+   "f": 6
+  },
+  "gnocchi": {
+   "n": "Ñoquis",
+   "kcal": 150,
+   "p": 3.5,
+   "c": 33,
+   "f": 0.5
+  },
+  "fajita_integral": {
+   "n": "Fajita integral",
+   "kcal": 300,
+   "p": 9,
+   "c": 50,
+   "f": 7
+  },
+  "queso_light_loncha": {
+   "n": "Queso light",
+   "kcal": 200,
+   "p": 20,
+   "c": 3,
+   "f": 12
+  },
+  "aguacate": {
+   "n": "Aguacate",
+   "kcal": 160,
+   "p": 2,
+   "c": 2,
+   "f": 15
+  },
+  "aove": {
+   "n": "Aceite de oliva",
+   "kcal": 900,
+   "p": 0,
+   "c": 0,
+   "f": 100
+  },
+  "nueces": {
+   "n": "Nueces",
+   "kcal": 650,
+   "p": 15,
+   "c": 7,
+   "f": 65
+  },
+  "almendras": {
+   "n": "Almendras",
+   "kcal": 600,
+   "p": 21,
+   "c": 6,
+   "f": 53
+  },
+  "platano": {
+   "n": "Plátano",
+   "kcal": 90,
+   "p": 1,
+   "c": 22,
+   "f": 0.3
+  },
+  "manzana": {
+   "n": "Manzana",
+   "kcal": 52,
+   "p": 0.3,
+   "c": 12,
+   "f": 0.2
+  },
+  "mandarina": {
+   "n": "Mandarina",
+   "kcal": 45,
+   "p": 0.7,
+   "c": 10,
+   "f": 0.2
+  },
+  "kiwi": {
+   "n": "Kiwi",
+   "kcal": 60,
+   "p": 1.1,
+   "c": 12,
+   "f": 0.5
+  },
+  "pina": {
+   "n": "Piña",
+   "kcal": 50,
+   "p": 0.5,
+   "c": 11,
+   "f": 0.1
+  },
+  "arandanos": {
+   "n": "Arándanos",
+   "kcal": 55,
+   "p": 0.7,
+   "c": 12,
+   "f": 0.3
+  },
+  "melon": {
+   "n": "Melón",
+   "kcal": 34,
+   "p": 0.8,
+   "c": 7.5,
+   "f": 0.2
+  },
+  "mermelada_0": {
+   "n": "Mermelada 0%",
+   "kcal": 30,
+   "p": 0.5,
+   "c": 7,
+   "f": 0
+  },
+  "chocolate_80": {
+   "n": "Chocolate 80%",
+   "kcal": 570,
+   "p": 10,
+   "c": 25,
+   "f": 45
+  },
+  "verdura": {
+   "n": "Verdura / ensalada",
+   "kcal": 28,
+   "p": 2,
+   "c": 4,
+   "f": 0.3
+  },
+  "crema_verduras": {
+   "n": "Crema de verduras",
+   "kcal": 40,
+   "p": 1.5,
+   "c": 6,
+   "f": 1
+  },
+  "tomate": {
+   "n": "Tomate",
+   "kcal": 20,
+   "p": 1,
+   "c": 3.5,
+   "f": 0.2
+  },
+  "base_pizza": {
+   "n": "Base de pizza fina",
+   "kcal": 280,
+   "p": 9,
+   "c": 50,
+   "f": 5
+  },
+  "queso_rallado": {
+   "n": "Queso rallado",
+   "kcal": 330,
+   "p": 25,
+   "c": 1,
+   "f": 25
+  },
+  "miel": {
+   "n": "Miel",
+   "kcal": 300,
+   "p": 0.3,
+   "c": 80,
+   "f": 0
+  }
+ },
+ "comidas": [
+  {
+   "id": 1,
+   "slot": "Desayuno",
+   "name": "Cereales crunchy 80 g + proteína + leche + arándanos",
+   "dias": [
+    "fuerza",
+    "intensa",
+    "descanso"
+   ],
+   "fuente": "Dic",
+   "kcal": 548,
+   "p": 39.0,
+   "c": 68.5,
+   "f": 10.8,
+   "items": [
+    {
+     "i": "avena_crunchy",
+     "g": 80
+    },
+    {
+     "i": "prot_aislado",
+     "g": 30
+    },
+    {
+     "i": "leche_desnatada",
+     "g": 200
+    },
+    {
+     "i": "arandanos",
+     "g": 50
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "slot": "Desayuno",
+   "name": "Cereales crunchy 100 g + proteína + leche + arándanos",
+   "dias": [
+    "fuerza",
+    "intensa"
+   ],
+   "fuente": "Oct",
+   "kcal": 632,
+   "p": 40.8,
+   "c": 81.3,
+   "f": 13.2,
+   "items": [
+    {
+     "i": "avena_crunchy",
+     "g": 100
+    },
+    {
+     "i": "prot_aislado",
+     "g": 30
+    },
+    {
+     "i": "leche_desnatada",
+     "g": 200
+    },
+    {
+     "i": "arandanos",
+     "g": 50
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "slot": "Desayuno",
+   "name": "Bocadillo integral 120 g con serrano y fruta",
+   "dias": [
+    "fuerza",
+    "intensa"
+   ],
+   "fuente": "Dic",
+   "kcal": 536,
+   "p": 30.9,
+   "c": 78.1,
+   "f": 8.9,
+   "items": [
+    {
+     "i": "pan_integral",
+     "g": 120
+    },
+    {
+     "i": "tomate",
+     "g": 100
+    },
+    {
+     "i": "jamon_serrano",
+     "g": 60
+    },
+    {
+     "i": "platano",
+     "g": 110
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "slot": "Desayuno",
+   "name": "Pan integral 150 g con serrano y fruta",
+   "dias": [
+    "fuerza",
+    "intensa"
+   ],
+   "fuente": "Oct",
+   "kcal": 590,
+   "p": 33.0,
+   "c": 84.5,
+   "f": 9.8,
+   "items": [
+    {
+     "i": "pan_integral",
+     "g": 150
+    },
+    {
+     "i": "tomate",
+     "g": 100
+    },
+    {
+     "i": "jamon_serrano",
+     "g": 60
+    },
+    {
+     "i": "manzana",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "slot": "Desayuno",
+   "name": "Pan de centeno 80 g con aove y serrano",
+   "dias": [
+    "descanso"
+   ],
+   "fuente": "Dic",
+   "kcal": 444,
+   "p": 25.8,
+   "c": 57.5,
+   "f": 11.5,
+   "items": [
+    {
+     "i": "pan_centeno",
+     "g": 80
+    },
+    {
+     "i": "tomate",
+     "g": 100
+    },
+    {
+     "i": "aove",
+     "g": 5
+    },
+    {
+     "i": "jamon_serrano",
+     "g": 60
+    },
+    {
+     "i": "manzana",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "slot": "Desayuno",
+   "name": "Gachas de avena 100 g con plátano",
+   "dias": [
+    "fuerza",
+    "intensa",
+    "descanso"
+   ],
+   "fuente": "Jun",
+   "kcal": 623,
+   "p": 35.9,
+   "c": 95.6,
+   "f": 8.7,
+   "items": [
+    {
+     "i": "copos_avena",
+     "g": 100
+    },
+    {
+     "i": "leche_desnatada",
+     "g": 200
+    },
+    {
+     "i": "prot_concentrado",
+     "g": 20
+    },
+    {
+     "i": "platano",
+     "g": 110
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "slot": "Desayuno",
+   "name": "Corn flakes 100 g con proteína y piña",
+   "dias": [
+    "intensa"
+   ],
+   "fuente": "May",
+   "kcal": 614,
+   "p": 36.8,
+   "c": 107.2,
+   "f": 3.1,
+   "items": [
+    {
+     "i": "corn_flakes",
+     "g": 100
+    },
+    {
+     "i": "leche_desnatada",
+     "g": 200
+    },
+    {
+     "i": "prot_concentrado",
+     "g": 30
+    },
+    {
+     "i": "pina",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "slot": "Desayuno",
+   "name": "Yogur griego con avena, arándanos y almendras",
+   "dias": [
+    "descanso"
+   ],
+   "fuente": "Ago",
+   "kcal": 490,
+   "p": 34.6,
+   "c": 52.4,
+   "f": 14.1,
+   "items": [
+    {
+     "i": "yogur_griego_light",
+     "g": 200
+    },
+    {
+     "i": "copos_avena",
+     "g": 60
+    },
+    {
+     "i": "arandanos",
+     "g": 50
+    },
+    {
+     "i": "prot_aislado",
+     "g": 15
+    },
+    {
+     "i": "almendras",
+     "g": 10
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "slot": "Desayuno",
+   "name": "Pan integral 150 g con cottage y jamón cocido",
+   "dias": [
+    "fuerza",
+    "intensa"
+   ],
+   "fuente": "Jul",
+   "kcal": 604,
+   "p": 34.1,
+   "c": 87.5,
+   "f": 9.7,
+   "items": [
+    {
+     "i": "pan_integral",
+     "g": 150
+    },
+    {
+     "i": "cottage",
+     "g": 50
+    },
+    {
+     "i": "tomate",
+     "g": 100
+    },
+    {
+     "i": "jamon_cocido",
+     "g": 80
+    },
+    {
+     "i": "manzana",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "slot": "Desayuno",
+   "name": "Tortilla 2 huevos con queso light y pan tostado",
+   "dias": [
+    "descanso"
+   ],
+   "fuente": "Jun",
+   "kcal": 461,
+   "p": 30.4,
+   "c": 43.5,
+   "f": 16.4,
+   "items": [
+    {
+     "i": "huevo",
+     "g": 120
+    },
+    {
+     "i": "claras",
+     "g": 50
+    },
+    {
+     "i": "queso_light_loncha",
+     "g": 20
+    },
+    {
+     "i": "pan_integral",
+     "g": 60
+    },
+    {
+     "i": "pina",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "slot": "Desayuno",
+   "name": "Pan 80 g con aguacate, serrano y yogur de proteínas",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Ene",
+   "kcal": 450,
+   "p": 38.5,
+   "c": 42.8,
+   "f": 12.0,
+   "items": [
+    {
+     "i": "pan_integral",
+     "g": 80
+    },
+    {
+     "i": "aguacate",
+     "g": 30
+    },
+    {
+     "i": "jamon_serrano",
+     "g": 60
+    },
+    {
+     "i": "yogur_proteinas",
+     "g": 125
+    },
+    {
+     "i": "arandanos",
+     "g": 30
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "slot": "Media mañana",
+   "name": "4 tortitas de arroz con mermelada 0%",
+   "dias": [
+    "fuerza",
+    "intensa",
+    "descanso"
+   ],
+   "fuente": "Dic",
+   "kcal": 145,
+   "p": 3.0,
+   "c": 30.6,
+   "f": 1.1,
+   "items": [
+    {
+     "i": "tortita_arroz",
+     "g": 36
+    },
+    {
+     "i": "mermelada_0",
+     "g": 20
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "slot": "Media mañana",
+   "name": "1 plátano",
+   "dias": [
+    "fuerza",
+    "intensa",
+    "descanso"
+   ],
+   "fuente": "Dic",
+   "kcal": 99,
+   "p": 1.1,
+   "c": 24.2,
+   "f": 0.3,
+   "items": [
+    {
+     "i": "platano",
+     "g": 110
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "slot": "Media mañana",
+   "name": "4 tortitas con lomo/jamón y fruta",
+   "dias": [
+    "fuerza",
+    "intensa",
+    "descanso"
+   ],
+   "fuente": "Ene",
+   "kcal": 295,
+   "p": 15.3,
+   "c": 47.2,
+   "f": 4.6,
+   "items": [
+    {
+     "i": "tortita_arroz",
+     "g": 36
+    },
+    {
+     "i": "jamon_serrano",
+     "g": 40
+    },
+    {
+     "i": "manzana",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "slot": "Media mañana",
+   "name": "Yogur de proteínas y fruta",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "nuevo",
+   "kcal": 129,
+   "p": 13.6,
+   "c": 17.0,
+   "f": 0.8,
+   "items": [
+    {
+     "i": "yogur_proteinas",
+     "g": 125
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "slot": "Almuerzo",
+   "name": "Garbanzos guisados con bacalao, pan y mandarinas",
+   "dias": [
+    "fuerza",
+    "descanso"
+   ],
+   "fuente": "Dic",
+   "kcal": 749,
+   "p": 52.6,
+   "c": 98.1,
+   "f": 13.5,
+   "items": [
+    {
+     "i": "garbanzos_secos",
+     "g": 70
+    },
+    {
+     "i": "bacalao",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "aove",
+     "g": 5
+    },
+    {
+     "i": "pan_integral",
+     "g": 80
+    },
+    {
+     "i": "mandarina",
+     "g": 200
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "slot": "Almuerzo",
+   "name": "Ñoquis 200 g con solomillo de cerdo y champiñones",
+   "dias": [
+    "fuerza"
+   ],
+   "fuente": "Dic",
+   "kcal": 613,
+   "p": 41.6,
+   "c": 82.0,
+   "f": 12.8,
+   "items": [
+    {
+     "i": "gnocchi",
+     "g": 200
+    },
+    {
+     "i": "cerdo_solomillo",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 100
+    },
+    {
+     "i": "aove",
+     "g": 5
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "slot": "Almuerzo",
+   "name": "Macarrones integrales 120 g con atún",
+   "dias": [
+    "intensa",
+    "fuerza"
+   ],
+   "fuente": "Dic",
+   "kcal": 702,
+   "p": 47.1,
+   "c": 102.3,
+   "f": 9.9,
+   "items": [
+    {
+     "i": "pasta_integral",
+     "g": 120
+    },
+    {
+     "i": "atun_lata",
+     "g": 112
+    },
+    {
+     "i": "tomate",
+     "g": 100
+    },
+    {
+     "i": "verdura",
+     "g": 100
+    },
+    {
+     "i": "aove",
+     "g": 5
+    },
+    {
+     "i": "manzana",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "slot": "Almuerzo",
+   "name": "Revuelto de huevos con patata cocida",
+   "dias": [
+    "descanso"
+   ],
+   "fuente": "Dic",
+   "kcal": 566,
+   "p": 47.8,
+   "c": 56.9,
+   "f": 15.7,
+   "items": [
+    {
+     "i": "huevo",
+     "g": 120
+    },
+    {
+     "i": "claras",
+     "g": 150
+    },
+    {
+     "i": "jamon_serrano",
+     "g": 30
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "patata",
+     "g": 200
+    },
+    {
+     "i": "mandarina",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "slot": "Almuerzo",
+   "name": "Lubina con patata y calabaza asadas",
+   "dias": [
+    "descanso"
+   ],
+   "fuente": "Dic",
+   "kcal": 618,
+   "p": 48.4,
+   "c": 77.0,
+   "f": 11.2,
+   "items": [
+    {
+     "i": "lubina",
+     "g": 200
+    },
+    {
+     "i": "patata",
+     "g": 300
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "aove",
+     "g": 5
+    },
+    {
+     "i": "mandarina",
+     "g": 200
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "slot": "Almuerzo",
+   "name": "Lentejas con pollo y arroz",
+   "dias": [
+    "fuerza",
+    "descanso"
+   ],
+   "fuente": "Oct",
+   "kcal": 655,
+   "p": 46.8,
+   "c": 105.5,
+   "f": 3.6,
+   "items": [
+    {
+     "i": "lentejas_secas",
+     "g": 70
+    },
+    {
+     "i": "pollo_pechuga",
+     "g": 100
+    },
+    {
+     "i": "arroz",
+     "g": 50
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "manzana",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "slot": "Almuerzo",
+   "name": "Pasta integral con langostinos",
+   "dias": [
+    "fuerza"
+   ],
+   "fuente": "Oct",
+   "kcal": 609,
+   "p": 46.0,
+   "c": 90.0,
+   "f": 5.6,
+   "items": [
+    {
+     "i": "pasta_integral",
+     "g": 100
+    },
+    {
+     "i": "langostinos",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 200
+    },
+    {
+     "i": "manzana",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "slot": "Almuerzo",
+   "name": "Arroz 120 g con ternera magra y ensalada",
+   "dias": [
+    "intensa",
+    "fuerza"
+   ],
+   "fuente": "Oct",
+   "kcal": 782,
+   "p": 44.0,
+   "c": 112.8,
+   "f": 14.2,
+   "items": [
+    {
+     "i": "arroz",
+     "g": 120
+    },
+    {
+     "i": "ternera_magra",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "aove",
+     "g": 5
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 24,
+   "slot": "Almuerzo",
+   "name": "Cuscús con contramuslo y verduras",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Oct",
+   "kcal": 629,
+   "p": 44.0,
+   "c": 78.4,
+   "f": 14.3,
+   "items": [
+    {
+     "i": "cuscus",
+     "g": 80
+    },
+    {
+     "i": "pollo_contramuslo",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 200
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 25,
+   "slot": "Almuerzo",
+   "name": "2 hamburguesas de pollo con patata 400 g",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Oct",
+   "kcal": 704,
+   "p": 49.1,
+   "c": 92.0,
+   "f": 13.5,
+   "items": [
+    {
+     "i": "hamburguesa_pollo",
+     "g": 200
+    },
+    {
+     "i": "patata",
+     "g": 400
+    },
+    {
+     "i": "verdura",
+     "g": 200
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "slot": "Almuerzo",
+   "name": "Revuelto con patata cocida y tortitas",
+   "dias": [
+    "fuerza"
+   ],
+   "fuente": "Oct",
+   "kcal": 691,
+   "p": 42.1,
+   "c": 97.0,
+   "f": 14.1,
+   "items": [
+    {
+     "i": "huevo",
+     "g": 120
+    },
+    {
+     "i": "claras",
+     "g": 150
+    },
+    {
+     "i": "patata",
+     "g": 300
+    },
+    {
+     "i": "verdura",
+     "g": 100
+    },
+    {
+     "i": "tortita_arroz",
+     "g": 36
+    },
+    {
+     "i": "pina",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 27,
+   "slot": "Almuerzo",
+   "name": "Arroz 100 g con salmón y brócoli",
+   "dias": [
+    "fuerza",
+    "intensa"
+   ],
+   "fuente": "Oct",
+   "kcal": 781,
+   "p": 48.6,
+   "c": 102.0,
+   "f": 18.1,
+   "items": [
+    {
+     "i": "arroz",
+     "g": 100
+    },
+    {
+     "i": "salmon",
+     "g": 125
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "yogur_proteinas",
+     "g": 125
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "slot": "Almuerzo",
+   "name": "2 hamburguesas de pollo con ñoquis 300 g",
+   "dias": [
+    "intensa"
+   ],
+   "fuente": "Oct",
+   "kcal": 877,
+   "p": 50.6,
+   "c": 121.0,
+   "f": 19.4,
+   "items": [
+    {
+     "i": "hamburguesa_pollo",
+     "g": 200
+    },
+    {
+     "i": "gnocchi",
+     "g": 300
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "aove",
+     "g": 5
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 29,
+   "slot": "Almuerzo",
+   "name": "3 fajitas con ternera magra y verduras",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Oct",
+   "kcal": 786,
+   "p": 49.5,
+   "c": 101.0,
+   "f": 18.9,
+   "items": [
+    {
+     "i": "fajita_integral",
+     "g": 150
+    },
+    {
+     "i": "ternera_magra",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 200
+    },
+    {
+     "i": "manzana",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "slot": "Almuerzo",
+   "name": "3 muslitos de pollo con patata 400 g",
+   "dias": [
+    "descanso"
+   ],
+   "fuente": "Oct",
+   "kcal": 928,
+   "p": 80.3,
+   "c": 88.0,
+   "f": 26.7,
+   "items": [
+    {
+     "i": "muslitos",
+     "g": 420
+    },
+    {
+     "i": "patata",
+     "g": 400
+    },
+    {
+     "i": "verdura",
+     "g": 200
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 31,
+   "slot": "Almuerzo",
+   "name": "Espaguetis 120 g con ternera y melón",
+   "dias": [
+    "intensa"
+   ],
+   "fuente": "Jun",
+   "kcal": 738,
+   "p": 52.1,
+   "c": 101.5,
+   "f": 11.4,
+   "items": [
+    {
+     "i": "pasta_integral",
+     "g": 120
+    },
+    {
+     "i": "ternera_magra",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "melon",
+     "g": 250
+    }
+   ]
+  },
+  {
+   "id": 32,
+   "slot": "Almuerzo",
+   "name": "Solomillo de pavo con batata 400 g",
+   "dias": [
+    "fuerza",
+    "intensa"
+   ],
+   "fuente": "May",
+   "kcal": 666,
+   "p": 42.9,
+   "c": 104.0,
+   "f": 9.2,
+   "items": [
+    {
+     "i": "pavo_solomillo",
+     "g": 150
+    },
+    {
+     "i": "batata",
+     "g": 400
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "aove",
+     "g": 5
+    },
+    {
+     "i": "manzana",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 33,
+   "slot": "Almuerzo",
+   "name": "Pizza casera de base fina",
+   "dias": [
+    "descanso"
+   ],
+   "fuente": "Jun",
+   "kcal": 639,
+   "p": 35.9,
+   "c": 82.5,
+   "f": 18.0,
+   "items": [
+    {
+     "i": "base_pizza",
+     "g": 130
+    },
+    {
+     "i": "queso_rallado",
+     "g": 30
+    },
+    {
+     "i": "jamon_cocido",
+     "g": 80
+    },
+    {
+     "i": "verdura",
+     "g": 100
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 34,
+   "slot": "Merienda",
+   "name": "Batido de proteína con crema de arroz y plátano",
+   "dias": [
+    "fuerza",
+    "intensa"
+   ],
+   "fuente": "Dic",
+   "kcal": 579,
+   "p": 38.1,
+   "c": 99.5,
+   "f": 2.2,
+   "items": [
+    {
+     "i": "prot_aislado",
+     "g": 30
+    },
+    {
+     "i": "leche_desnatada",
+     "g": 200
+    },
+    {
+     "i": "crema_arroz",
+     "g": 80
+    },
+    {
+     "i": "platano",
+     "g": 110
+    }
+   ]
+  },
+  {
+   "id": 35,
+   "slot": "Merienda",
+   "name": "Batido con corn flakes 100 g y plátano grande",
+   "dias": [
+    "intensa"
+   ],
+   "fuente": "Dic",
+   "kcal": 694,
+   "p": 39.9,
+   "c": 128.3,
+   "f": 2.6,
+   "items": [
+    {
+     "i": "prot_aislado",
+     "g": 30
+    },
+    {
+     "i": "leche_desnatada",
+     "g": 200
+    },
+    {
+     "i": "corn_flakes",
+     "g": 100
+    },
+    {
+     "i": "platano",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 36,
+   "slot": "Merienda",
+   "name": "Queso batido 0% con plátano, arándanos y chocolate",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Dic",
+   "kcal": 288,
+   "p": 22.3,
+   "c": 40.3,
+   "f": 5.4,
+   "items": [
+    {
+     "i": "queso_batido_0",
+     "g": 250
+    },
+    {
+     "i": "platano",
+     "g": 110
+    },
+    {
+     "i": "arandanos",
+     "g": 30
+    },
+    {
+     "i": "chocolate_80",
+     "g": 10
+    }
+   ]
+  },
+  {
+   "id": 37,
+   "slot": "Merienda",
+   "name": "Queso batido con proteína y cereales",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Feb",
+   "kcal": 344,
+   "p": 37.8,
+   "c": 45.2,
+   "f": 2.1,
+   "items": [
+    {
+     "i": "queso_batido_0",
+     "g": 250
+    },
+    {
+     "i": "prot_concentrado",
+     "g": 20
+    },
+    {
+     "i": "corn_flakes",
+     "g": 40
+    }
+   ]
+  },
+  {
+   "id": 38,
+   "slot": "Merienda",
+   "name": "Bizcocho de proteína y avena",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "May",
+   "kcal": 311,
+   "p": 31.2,
+   "c": 25.5,
+   "f": 8.8,
+   "items": [
+    {
+     "i": "prot_aislado",
+     "g": 20
+    },
+    {
+     "i": "harina_avena",
+     "g": 30
+    },
+    {
+     "i": "leche_desnatada",
+     "g": 100
+    },
+    {
+     "i": "huevo",
+     "g": 60
+    }
+   ]
+  },
+  {
+   "id": 39,
+   "slot": "Merienda",
+   "name": "4 tortitas con lomo embuchado y manzana",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Ene",
+   "kcal": 392,
+   "p": 30.3,
+   "c": 47.2,
+   "f": 8.6,
+   "items": [
+    {
+     "i": "tortita_arroz",
+     "g": 36
+    },
+    {
+     "i": "jamon_serrano",
+     "g": 90
+    },
+    {
+     "i": "manzana",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 40,
+   "slot": "Cena",
+   "name": "Tortilla de 2 huevos y claras con tortitas",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Dic",
+   "kcal": 573,
+   "p": 44.0,
+   "c": 64.7,
+   "f": 14.6,
+   "items": [
+    {
+     "i": "huevo",
+     "g": 120
+    },
+    {
+     "i": "claras",
+     "g": 200
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "tortita_arroz",
+     "g": 45
+    },
+    {
+     "i": "mandarina",
+     "g": 200
+    }
+   ]
+  },
+  {
+   "id": 41,
+   "slot": "Cena",
+   "name": "Dorada al horno con patata",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Dic",
+   "kcal": 418,
+   "p": 45.1,
+   "c": 43.5,
+   "f": 6.1,
+   "items": [
+    {
+     "i": "dorada",
+     "g": 200
+    },
+    {
+     "i": "patata",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 42,
+   "slot": "Cena",
+   "name": "Pollo a la plancha con crema de calabaza y tortitas",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Dic",
+   "kcal": 642,
+   "p": 49.5,
+   "c": 61.5,
+   "f": 20.8,
+   "items": [
+    {
+     "i": "pollo_pechuga",
+     "g": 180
+    },
+    {
+     "i": "crema_verduras",
+     "g": 250
+    },
+    {
+     "i": "aove",
+     "g": 14
+    },
+    {
+     "i": "tortita_arroz",
+     "g": 45
+    },
+    {
+     "i": "mandarina",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 43,
+   "slot": "Cena",
+   "name": "Bocadillo de ternera 100 g de pan",
+   "dias": [
+    "intensa",
+    "fuerza"
+   ],
+   "fuente": "Dic",
+   "kcal": 581,
+   "p": 44.5,
+   "c": 64.0,
+   "f": 13.1,
+   "items": [
+    {
+     "i": "pan_integral",
+     "g": 100
+    },
+    {
+     "i": "ternera_filete",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 100
+    },
+    {
+     "i": "aove",
+     "g": 5
+    },
+    {
+     "i": "manzana",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 44,
+   "slot": "Cena",
+   "name": "Sepia a la plancha con ensalada y aguacate",
+   "dias": [
+    "descanso"
+   ],
+   "fuente": "Dic",
+   "kcal": 428,
+   "p": 45.6,
+   "c": 29.7,
+   "f": 12.8,
+   "items": [
+    {
+     "i": "sepia",
+     "g": 250
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "aguacate",
+     "g": 60
+    },
+    {
+     "i": "mandarina",
+     "g": 200
+    }
+   ]
+  },
+  {
+   "id": 45,
+   "slot": "Cena",
+   "name": "Merluza con ensalada y 4 tortitas",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Oct",
+   "kcal": 476,
+   "p": 41.3,
+   "c": 55.2,
+   "f": 8.9,
+   "items": [
+    {
+     "i": "merluza",
+     "g": 200
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "aove",
+     "g": 5
+    },
+    {
+     "i": "tortita_arroz",
+     "g": 36
+    },
+    {
+     "i": "mandarina",
+     "g": 200
+    }
+   ]
+  },
+  {
+   "id": 46,
+   "slot": "Cena",
+   "name": "2 fajitas con ternera magra",
+   "dias": [
+    "fuerza",
+    "descanso"
+   ],
+   "fuente": "Oct",
+   "kcal": 604,
+   "p": 44.6,
+   "c": 68.0,
+   "f": 15.4,
+   "items": [
+    {
+     "i": "fajita_integral",
+     "g": 100
+    },
+    {
+     "i": "ternera_magra",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 47,
+   "slot": "Cena",
+   "name": "Pavo con tostas wasa",
+   "dias": [
+    "descanso"
+   ],
+   "fuente": "Oct",
+   "kcal": 390,
+   "p": 39.6,
+   "c": 34.2,
+   "f": 9.4,
+   "items": [
+    {
+     "i": "pavo_solomillo",
+     "g": 150
+    },
+    {
+     "i": "wasa",
+     "g": 25
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "aove",
+     "g": 5
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 48,
+   "slot": "Cena",
+   "name": "3 muslitos con batata",
+   "dias": [
+    "intensa",
+    "fuerza"
+   ],
+   "fuente": "Oct",
+   "kcal": 763,
+   "p": 74.1,
+   "c": 56.0,
+   "f": 26.0,
+   "items": [
+    {
+     "i": "muslitos",
+     "g": 420
+    },
+    {
+     "i": "batata",
+     "g": 200
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "mandarina",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 49,
+   "slot": "Cena",
+   "name": "Salmón con espárragos, tortitas y yogur",
+   "dias": [
+    "descanso"
+   ],
+   "fuente": "Oct",
+   "kcal": 480,
+   "p": 46.9,
+   "c": 25.6,
+   "f": 20.7,
+   "items": [
+    {
+     "i": "salmon",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "tortita_arroz",
+     "g": 18
+    },
+    {
+     "i": "yogur_proteinas",
+     "g": 125
+    }
+   ]
+  },
+  {
+   "id": 50,
+   "slot": "Cena",
+   "name": "Pollo con ensalada y 4 tortitas",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Oct",
+   "kcal": 441,
+   "p": 40.9,
+   "c": 46.2,
+   "f": 8.9,
+   "items": [
+    {
+     "i": "pollo_pechuga",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "aove",
+     "g": 5
+    },
+    {
+     "i": "tortita_arroz",
+     "g": 36
+    },
+    {
+     "i": "pina",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 51,
+   "slot": "Cena",
+   "name": "2 hamburguesas de pollo en pan de hamburguesa",
+   "dias": [
+    "fuerza",
+    "intensa"
+   ],
+   "fuente": "Oct",
+   "kcal": 568,
+   "p": 46.3,
+   "c": 53.6,
+   "f": 15.2,
+   "items": [
+    {
+     "i": "hamburguesa_pollo",
+     "g": 200
+    },
+    {
+     "i": "pan_integral",
+     "g": 80
+    },
+    {
+     "i": "verdura",
+     "g": 100
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 52,
+   "slot": "Cena",
+   "name": "Ternera con champiñones y pasta integral",
+   "dias": [
+    "fuerza",
+    "intensa"
+   ],
+   "fuente": "Oct",
+   "kcal": 474,
+   "p": 42.1,
+   "c": 50.0,
+   "f": 9.7,
+   "items": [
+    {
+     "i": "ternera_magra",
+     "g": 150
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "pasta_integral",
+     "g": 50
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 53,
+   "slot": "Cena",
+   "name": "Pescado blanco con batata (tarde intensa)",
+   "dias": [
+    "intensa"
+   ],
+   "fuente": "Oct",
+   "kcal": 436,
+   "p": 42.5,
+   "c": 58.0,
+   "f": 2.9,
+   "items": [
+    {
+     "i": "pescado_blanco",
+     "g": 200
+    },
+    {
+     "i": "batata",
+     "g": 200
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "manzana",
+     "g": 100
+    }
+   ]
+  },
+  {
+   "id": 54,
+   "slot": "Cena",
+   "name": "Tortilla con atún y calabacín",
+   "dias": [
+    "descanso"
+   ],
+   "fuente": "Oct",
+   "kcal": 401,
+   "p": 43.0,
+   "c": 25.5,
+   "f": 13.5,
+   "items": [
+    {
+     "i": "huevo",
+     "g": 120
+    },
+    {
+     "i": "claras",
+     "g": 100
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "atun_lata",
+     "g": 56
+    },
+    {
+     "i": "manzana",
+     "g": 150
+    }
+   ]
+  },
+  {
+   "id": 55,
+   "slot": "Cena",
+   "name": "Salmón con patata y calabacín",
+   "dias": [
+    "descanso",
+    "fuerza"
+   ],
+   "fuente": "Jun",
+   "kcal": 656,
+   "p": 48.1,
+   "c": 52.0,
+   "f": 27.1,
+   "items": [
+    {
+     "i": "salmon",
+     "g": 200
+    },
+    {
+     "i": "patata",
+     "g": 200
+    },
+    {
+     "i": "verdura",
+     "g": 150
+    },
+    {
+     "i": "kiwi",
+     "g": 100
+    }
+   ]
+  }
+ ],
+ "objetivos": {
+  "descanso": {
+   "kcal": 2100,
+   "p": 150,
+   "c": 215,
+   "f": 70
+  },
+  "fuerza": {
+   "kcal": 2650,
+   "p": 165,
+   "c": 330,
+   "f": 75
+  },
+  "intensa": {
+   "kcal": 2850,
+   "p": 170,
+   "c": 375,
+   "f": 75
+  }
+ },
+ "actual": {
+  "descanso": {
+   "ids": [
+    5,
+    12,
+    19,
+    36,
+    44
+   ],
+   "kcal": 1871,
+   "p": 144,
+   "c": 215,
+   "f": 46
+  },
+  "fuerza": {
+   "ids": [
+    1,
+    12,
+    16,
+    34,
+    40
+   ],
+   "kcal": 2594,
+   "p": 177,
+   "c": 361,
+   "f": 42
+  },
+  "intensa": {
+   "ids": [
+    3,
+    12,
+    18,
+    35,
+    43
+   ],
+   "kcal": 2658,
+   "p": 165,
+   "c": 403,
+   "f": 36
+  }
+ },
+ "peso": 80
+}
