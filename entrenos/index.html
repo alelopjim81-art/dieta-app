@@ -107,7 +107,7 @@ const short=s=>{const d=pd(s);return d.getDate()+' '+MO[d.getMonth()]};
 const today=()=>iso(new Date());
 
 let S={plan:{sessions:[],weeks:{}},logs:{},pending:{},hist:[],food:{},custom:{}};
-let CAT=null, sel=null, month=null, bKind='Todos', bQ='', bN=40;
+let CAT=S.cat||null, sel=null, month=null, bKind='Todos', bQ='', bN=40;
 try{Object.assign(S,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){}
 const save=()=>localStorage.setItem(LS,JSON.stringify(S));
 let tab='hoy', open=null, sync=['off',''];
@@ -159,6 +159,7 @@ async function connect(){
       await Promise.all(files.map(async f=>{const x=await readJson('entrenos/registros/'+f.name);const id=f.name.slice(0,-5);
         if(x&&!S.pending[id]&&(!S.logs[id]||(x.data.updated||0)>=(S.logs[id].updated||0)))S.logs[id]=x.data}));
     }else if(r.status!==404)throw fail(r);
+    const ca=await readJson('datos.json');if(ca){CAT=ca.data;S.cat=ca.data}
     const hi=await readJson('entrenos/historial.json');if(hi)S.hist=hi.data;
     const dir=async(col,into)=>{const r=await api('/contents/'+col);if(r.status===404)return;if(!r.ok)throw fail(r);
       await Promise.all((await r.json()).filter(f=>f.name.endsWith('.json')).map(async f=>{const x=await readJson(col+'/'+f.name);if(x)into[f.name.slice(0,-5)]=x.data}))};
@@ -354,7 +355,6 @@ document.addEventListener('input',e=>{
 document.addEventListener('visibilitychange',()=>{if(!cfg())return;if(document.hidden)flush();else connect()});
 addEventListener('online',()=>connect());
 render();connect();
-fetch('../datos.json').then(r=>r.json()).then(d=>{CAT=d;if(document.activeElement.tagName!=='INPUT')render()}).catch(()=>{});
 </script>
 </body>
 </html>

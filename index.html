@@ -785,12 +785,12 @@ document.addEventListener('click',e=>{
     case 'sprint':printSend(t.dataset.k);break;
     case 'sview':printSend(t.dataset.k,'view');break;
     case 'gh':openGh();break;
-    case 'ghsave':{const o=$('#gh-owner').value.trim(),r=$('#gh-repo').value.trim(),k=$('#gh-token').value.trim();if(!o||!r||!k){$('#gh-err').textContent='Rellena los tres campos.';break}localStorage.setItem(GHK,JSON.stringify({owner:o,repo:r,token:k}));closeModal();connectDb();break}
+    case 'ghsave':{const o=$('#gh-owner').value.trim(),r=$('#gh-repo').value.trim(),k=$('#gh-token').value.trim();if(!o||!r||!k){$('#gh-err').textContent='Rellena los tres campos.';break}localStorage.setItem(GHK,JSON.stringify({owner:o,repo:r,token:k}));closeModal();if(!DATA){location.reload();break}connectDb();break}
     case 'ghpull':{
       if(!(DB&&dbReady)){closeModal();connectDb();break}
       const g=$('#gh-err');g.textContent='Actualizando…';
       pull(DB,false).then(ch=>{const n=Object.values(S.semanas).filter(weekHasData).length;closeModal();render();setStatus('on');toast((ch?'Actualizado':'Ya estaba al día')+' · '+n+' semanas con comidas')}).catch(e=>{g.textContent='Error: '+e.message;setStatus('err',e.message)});break}
-    case 'ghoff':localStorage.removeItem(GHK);closeModal();connectDb();toast('Desconectado. Los datos siguen en este dispositivo.');break;
+    case 'ghoff':localStorage.removeItem(GHK);localStorage.removeItem('dieta-catalogo');closeModal();connectDb();toast('Desconectado. Los datos siguen en este dispositivo.');break;
     case 'detail':openDetail(t.dataset.id);break;
     case 'fslot':fSlot=t.dataset.v;render();break;
     case 'ftipo':fTipo=t.dataset.v;render();break;
@@ -834,12 +834,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 /* ---------- arranque ---------- */
 async function start(){
   loadLocal();
-  try{
-    const r=await fetch('datos.json');if(!r.ok)throw new Error(r.status);
-    DATA=await r.json();
-  }catch(err){
-    $('#view').innerHTML='<p class="err">No se pudo cargar la biblioteca de comidas (datos.json). Abre la página desde su enlace o desde un servidor local.</p>';return;
+  let cat=localStorage.getItem('dieta-catalogo');
+  const cfg=ghCfg();
+  if(cfg){try{const r=await makeGh(cfg).doc('datos').get();if(r.exists){cat=JSON.stringify(r.data());localStorage.setItem('dieta-catalogo',cat)}}catch(e){}}
+  if(!cat){
+    setStatus('off');
+    $('#view').innerHTML='<div class="card"><p class="empty">Tus comidas están en tu repositorio privado. Conéctalo para verlas.</p><button class="btn primary" data-act="gh">Conectar</button></div>';
+    return;
   }
+  DATA=JSON.parse(cat);
   DATA.comidas.forEach(m=>{m.fuente=m.fuente||'';byId.set(m.id,m)});
   if(!S.objetivos)S.objetivos=clone(DATA.objetivos);
   if(!S.peso)S.peso=DATA.peso||80;
