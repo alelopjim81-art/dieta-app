@@ -102,6 +102,13 @@ body.gym{padding-bottom:calc(120px + env(safe-area-inset-bottom))}body.gym nav{d
 .seg-row:first-child{border-top:0}
 .seg-row input{width:84px;text-align:center;font-weight:700;background:var(--soft);border-color:transparent}
 .big{font-size:40px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.feel button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 4px;font-weight:700;color:var(--muted)}
+.feel button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.feel{display:flex;gap:6px;margin:6px 0 10px}
+.clock{font-size:76px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.1}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-bottom:10px}.nums input{text-align:center;font-weight:700}
+.key-l{display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px;color:var(--muted)}.key-l i{width:14px;height:3px;border-radius:2px}
+#chart{touch-action:pan-y;width:100%;height:auto;display:block}
 </style>
 </head>
 <body>
@@ -125,7 +132,8 @@ let CAT=null, sel=null, month=null, bKind='Todos', bQ='', bN=40;
 try{Object.assign(S,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){}
 const save=()=>localStorage.setItem(LS,JSON.stringify(S));
 CAT=S.cat||null;S.marks??={};
-let gym=null, step=0, pTab='hyrox', restEnd=0, audio=null, lock=null;
+S.feel??={}; S.timer??={mode:'int',work:'40',rest:'20',rounds:'8',mins:'12'};
+let run=null, gym=null, step=0, pTab='hyrox', restEnd=0, audio=null, lock=null;
 let tab='hoy', open=null, sync=['off',''];
 
 /* ---------- GitHub (repositorio privado) ---------- */
@@ -158,6 +166,7 @@ function flush(){
       await writeJson(`entrenos/registros/${id}.json`,S.logs[id]);
       if(S.logs[id].updated===sent){delete S.pending[id];save()}
     }
+    if(S.feelPending){const sent=S.feelPending;await writeJson('entrenos/sensaciones.json',S.feel);if(S.feelPending===sent){delete S.feelPending;save()}}
     if(S.marksPending){const sent=S.marksPending;await writeJson('entrenos/marcas.json',S.marks);if(S.marksPending===sent){delete S.marksPending;save()}}
     setSync('on');
   }).catch(e=>setSync('err',e.message));
@@ -176,6 +185,8 @@ async function connect(){
       await Promise.all(files.map(async f=>{const x=await readJson('entrenos/registros/'+f.name);const id=f.name.slice(0,-5);
         if(x&&!S.pending[id]&&(!S.logs[id]||(x.data.updated||0)>=(S.logs[id].updated||0)))S.logs[id]=x.data}));
     }else if(r.status!==404)throw fail(r);
+    const fe=await readJson('entrenos/sensaciones.json');if(fe&&!S.feelPending)S.feel=fe.data;
+    const fo=await readJson('entrenos/forma.json');if(fo)S.forma=fo.data;
     const mk=await readJson('entrenos/marcas.json');if(mk&&!S.marksPending)S.marks=mk.data;
     const ca=await readJson('datos.json');if(ca){CAT=ca.data;S.cat=ca.data}
     const hi=await readJson('entrenos/historial.json');if(hi)S.hist=hi.data;
@@ -183,7 +194,7 @@ async function connect(){
       await Promise.all((await r.json()).filter(f=>f.name.endsWith('.json')).map(async f=>{const x=await readJson(col+'/'+f.name);if(x)into[f.name.slice(0,-5)]=x.data}))};
     await dir('semanas',S.food);await dir('comidas_propias',S.custom);
     save();await flush();
-    if(!/INPUT|TEXTAREA/.test(document.activeElement.tagName))render();
+    if(!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){render();drawTimer()}
   }catch(e){setSync('err',navigator.onLine?e.message:'sin conexión')}
 }
 function setSync(st,msg){sync=[st,msg||''];const e=$('.sync');if(e){e.className='sync '+st;e.textContent=syncText()}}
@@ -293,7 +304,7 @@ function vGym(){
   if(needs)body=`<h2>${esc(s.pick||'Elige')}</h2>${s.choices.map(c=>`<button class="card tap" data-a="choice" data-v="${esc(c.id)}"><h3>${esc(c.label)}</h3><div class="sub">${esc(c.when||'')}</div></button>`).join('')}`;
   else if(step<blocks.length){
     const b=blocks[step];
-    body=vBlock(s,l,b)+`<div class="card"><div class="sub">Descanso al marcar una serie</div><div class="seg" style="margin:8px 0 0">${[60,90,120,180].map(n=>`<button data-a="rdef" data-v="${n}" aria-pressed="${(S.rest||60)===n}">${clock(n)}</button>`).join('')}</div><button class="btn ghost" data-a="rgo" style="margin-top:8px">Empezar descanso</button></div>`;
+    body=vBlock(s,l,b)+`<div class="card"><div class="sub">Descanso al marcar una serie</div><div class="seg" style="margin:8px 0 0">${[60,90,120,180].map(n=>`<button data-a="rdef" data-v="${n}" aria-pressed="${(S.rest||60)===n}">${clock(n)}</button>`).join('')}</div><button class="btn ghost" data-a="rgo" style="margin-top:8px">Empezar descanso</button></div><button class="btn ghost" data-a="timer">⏱ Cronómetro</button>`;
   }else body='<h2>Fin de la sesión</h2>'+finishCard(l);
   return `<div class="gtop"><button class="back" data-a="gexit">‹ Salir</button><h3 class="grow" style="text-align:right">${needs?'':(step+1)+' / '+total}</h3></div>
   <div class="prog">${Array.from({length:total},(_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div><div class="sub" style="margin:0 2px 10px">${esc(s.title)}</div>${body}
@@ -319,6 +330,106 @@ function addMark(k,txt){
   S.marksPending=Date.now();save();flush();const y=scrollY;render();scrollTo(0,y);toast('Marca guardada');
 }
 document.addEventListener('change',e=>{if(e.target.dataset.mark)addMark(e.target.dataset.mark,e.target.value)});
+/* ---------- semana y sensaciones ---------- */
+function weekStats(mon){
+  const end=iso(addD(pd(mon),6)),inW=d=>d>=mon&&d<=end;
+  const ss=sessions().filter(s=>inW(s.date)),ok=s=>S.logs[s.id]?.done;
+  const runs=new Set([...ss.filter(s=>s.kind==='Carrera'&&ok(s)).map(s=>s.date),...S.hist.filter(h=>h.kind==='Carrera'&&inW(h.date)).map(h=>h.date)]).size;
+  const keys=ss.filter(s=>s.key);
+  return {ss,runs,keys:keys.length,kd:keys.filter(ok).length,done:ss.filter(ok).length};
+}
+function streak(){
+  let n=0,m=iso(addD(pd(monday(today())),-7));
+  for(let i=0;i<60;i++){const w=weekStats(m);if(!w.ss.length||w.runs<3||w.kd<w.keys)break;n++;m=iso(addD(pd(m),-7))}
+  return n;
+}
+function weekCard(){
+  const t=today(),w=weekStats(monday(t)),P=S.plan.program,st=streak();
+  let phase='';
+  if(P){const n=Math.floor(Math.round((pd(monday(t))-pd(P.start))/864e5)/7)+1;phase=n<1?`El bloque de ${P.weeks} semanas empieza el ${short(P.start)}`:n<=P.weeks?`Semana ${n} de ${P.weeks} hasta Madrid`:''}
+  const line=(txt,v,max)=>`<li><div class="row"><span class="grow">${txt}</span><span class="tag ${max&&v>=max?'done':''}">${v}/${max}</span></div></li>`;
+  return `<div class="card">${phase?`<div class="sub">${phase}</div>`:''}<ul class="lines">${line('Salidas de carrera (mínimo 3)',w.runs,3)}${w.keys?line('Sesiones clave',w.kd,w.keys):''}${w.ss.length?line('Sesiones del plan',w.done,w.ss.length):''}</ul><div class="sub">${st?`${st} ${st===1?'semana seguida cumpliendo':'semanas seguidas cumpliendo'}`:'La racha cuenta semanas con 3 carreras y todas las claves.'}</div></div>`;
+}
+function feelCard(){
+  const f=S.feel[today()]||{};
+  const row=(k,label,opts)=>`<div class="sub">${label}</div><div class="feel">${opts.map((o,i)=>`<button data-a="feel" data-k="${k}" data-v="${i+1}" aria-pressed="${f[k]===i+1}">${o}</button>`).join('')}</div>`;
+  const low=f.sleep===1||f.legs===1;
+  return `<div class="card">${row('sleep','Sueño',['Mal','Normal','Bien'])}${row('legs','Piernas',['Cargadas','Normales','Frescas'])}${low?'<div class="sub" style="color:var(--warn)">Día justo: cumple la sesión, pero baja el peso o el ritmo y no busques marcas.</div>':''}</div>`;
+}
+function eventsCard(){
+  const t=today(),ev=(S.plan.events||[]).filter(e=>e.d>=t);
+  return ev.length?'<h2>Competiciones</h2><div class="card"><ul class="lines">'+ev.map(e=>`<li><div class="row"><span class="grow">${esc(e.n)}<br><span class="sub">${short(e.d)} ${e.d.slice(0,4)}${e.tbc?' · por confirmar':''}</span></span><span class="tag">${Math.round((pd(e.d)-pd(t))/864e5)} días</span></div></li>`).join('')+'</ul></div>':'';
+}
+/* ---------- cronómetro ---------- */
+const MODES={int:'Intervalos',emom:'EMOM',amrap:'AMRAP',ft:'Por tiempo'};
+const FIELDS={int:[['work','Trabajo (s)'],['rest','Descanso (s)'],['rounds','Rondas']],emom:[['mins','Minutos']],amrap:[['mins','Minutos']],ft:[]};
+const nOf=k=>Math.max(0,parseInt(S.timer[k],10)||0);
+const elapsed=()=>run?run.acc+(run.t0?Date.now()-run.t0:0):0;
+function phaseAt(sec){
+  const m=S.timer.mode;
+  if(m==='ft')return {show:sec,label:'Tiempo',key:'ft'};
+  if(m==='amrap'){const tot=nOf('mins')*60;return {show:Math.max(0,tot-sec),label:'Quedan',key:'a',end:sec>=tot}}
+  if(m==='emom'){const tot=nOf('mins')*60,r=Math.floor(sec/60);return {show:sec>=tot?0:60-(sec%60),label:`Minuto ${Math.min(r+1,nOf('mins'))} de ${nOf('mins')}`,key:'e'+r,end:sec>=tot}}
+  const w=nOf('work'),p=w+nOf('rest'),n=nOf('rounds'),r=Math.floor(sec/p),x=sec%p,tot=p*n-nOf('rest');
+  if(sec>=tot)return {show:0,label:'Terminado',key:'z',end:true};
+  return {show:x<w?w-x:p-x,label:(x<w?'Trabajo':'Descanso')+` · ronda ${r+1} de ${n}`,key:r+(x<w?'w':'r')};
+}
+function drawTimer(){
+  const c=$('#clock');if(!c||!run)return;
+  const sec=elapsed()/1000,ph=phaseAt(Math.floor(sec));
+  if(run.key&&ph.key!==run.key&&run.t0)beep();
+  run.key=ph.key;
+  if(ph.end&&run.t0){beep();run.acc=elapsed();run.t0=0;render();return}
+  c.textContent=clock(Math.ceil(S.timer.mode==='ft'?Math.floor(sec):ph.show));$('#phase').textContent=ph.end?'Terminado':ph.label;
+}
+setInterval(drawTimer,200);
+function vTimer(){
+  const m=S.timer.mode,on=run&&run.t0;
+  return `<div class="top"><button class="back" data-a="tclose">‹ Volver</button></div><h1>Cronómetro</h1>
+  <div class="seg" style="margin-top:10px">${Object.entries(MODES).map(([k,n])=>`<button data-a="tmode" data-v="${k}" aria-pressed="${m===k}">${n}</button>`).join('')}</div>
+  ${!run&&FIELDS[m].length?`<div class="nums">${FIELDS[m].map(([k,n])=>`<label>${n}<input type="text" inputmode="numeric" data-t="${k}" value="${esc(S.timer[k])}"></label>`).join('')}</div>`:''}
+  <div class="card"><div class="sub" id="phase" style="text-align:center">${run?'':'Listo'}</div><div class="clock" id="clock">0:00</div></div>
+  <button class="btn ${on?'ghost':''}" data-a="tgo">${on?'Pausar':run?'Seguir':'Empezar'}</button>
+  <div class="gnav">${on?'<button class="btn" data-a="tlap">Vuelta</button>':''}${run?'<button class="btn ghost" data-a="treset">Reiniciar</button>':''}</div>
+  ${run?.laps.length?`<div class="card" style="margin-top:12px"><ul class="lines">${run.laps.map((l,i)=>`<li><div class="row"><span class="grow">Vuelta ${i+1}</span><b>${clock(Math.round(l-(run.laps[i-1]||0)))}</b><span class="sub">${clock(Math.round(l))}</span></div></li>`).reverse().join('')}</ul></div>`:''}`;
+}
+/* ---------- ritmos y forma ---------- */
+function vPaces(){
+  const P=S.plan.paces;if(!P)return '<div class="card empty">Sin ritmos cargados. Conecta y actualiza.</div>';
+  return `<div class="card"><ul class="lines">${P.rows.map(r=>`<li><div class="row"><span class="grow"><b>${esc(r[0])}</b>${r[2]?`<br><span class="sub">${esc(r[2])}</span>`:''}</span><b style="font-variant-numeric:tabular-nums">${esc(r[1])}</b></div></li>`).join('')}</ul></div>
+  <p class="sub" style="margin:0 2px 12px">Ritmos en minutos por km. ${esc(P.note)}</p>
+  <h2>Calculadora</h2><div class="card"><div class="nums"><label>Ritmo /km<input type="text" inputmode="numeric" id="cpace" placeholder="4:30"></label><label>Metros<input type="text" inputmode="numeric" id="cdist" placeholder="1200"></label></div><div class="big" id="cres" style="text-align:center">—</div></div>`;
+}
+function calc(){
+  const p=toSec($('#cpace').value),m=parseInt($('#cdist').value,10);
+  $('#cres').textContent=p&&m>0?hms(p*m/1000):'—';
+}
+const n1=v=>v.toFixed(0);
+let chartRows=[];
+function vForm(){
+  const F=S.forma;if(!F||!F.rows.length)return '<div class="card empty">Sin datos de carga. Conecta y actualiza.</div>';
+  const rows=chartRows=F.rows,last=rows[rows.length-1],bal=last.f-last.a;
+  const max=Math.ceil(Math.max(...rows.flatMap(r=>[r.f,r.a]),10)/10)*10,W=320,H=170,L=26,R=6,T=8,B=20;
+  const x=i=>L+i*(W-L-R)/Math.max(1,rows.length-1),y=v=>T+(max-v)*(H-T-B)/max;
+  const line=k=>rows.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(r[k]).toFixed(1)).join('');
+  const grid=[0,max/2,max].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e7e9ee"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="#6b7483">${v}</text>`).join('');
+  const months=rows.map((r,i)=>r.d.endsWith('-01')?`<text x="${x(i)}" y="${H-5}" text-anchor="middle" font-size="10" fill="#6b7483">${MO[+r.d.slice(5,7)-1]}</text>`:'').join('');
+  const msg=bal<-20?'Mucha fatiga acumulada: toca vigilar el descanso.':bal<-5?'Cargando: fatiga por encima de tu base, lo normal en un bloque.':bal<=10?'Equilibrado.':'Descansado.';
+  return `<div class="stats"><div class="stat"><b>${n1(last.f)}</b><span>fitness (6 semanas)</span></div><div class="stat"><b>${n1(last.a)}</b><span>fatiga (7 días)</span></div><div class="stat"><b>${bal>0?'+':''}${n1(bal)}</b><span>frescura</span></div></div>
+  <p class="sub" style="margin:8px 2px">${msg}</p>
+  <div class="card"><div style="margin-bottom:8px"><span class="key-l"><i style="background:#2f5bea"></i>Fitness</span><span class="key-l"><i style="background:#d9662b"></i>Fatiga</span></div>
+  <svg id="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de fitness y fatiga" data-l="${L}" data-r="${R}">${grid}${months}<path d="${line('f')}" fill="none" stroke="#2f5bea" stroke-width="2"/><path d="${line('a')}" fill="none" stroke="#d9662b" stroke-width="2"/><line id="cross" y1="${T}" y2="${H-B}" stroke="#151b26" stroke-width="1" visibility="hidden"/></svg>
+  <div class="sub" id="tip" style="min-height:20px;margin-top:6px">Toca la gráfica para ver un día.</div></div>
+  <p class="sub" style="margin:0 2px">Datos de Intervals del ${short(F.at)}. No se actualizan solos: pídeme que los refresque.</p>`;
+}
+function hover(e){
+  const g=e.target.closest?.('#chart');if(!g)return;
+  const b=g.getBoundingClientRect(),vx=(e.clientX-b.left)/b.width*320,L=+g.dataset.l,R=+g.dataset.r;
+  const i=Math.max(0,Math.min(chartRows.length-1,Math.round((vx-L)/(320-L-R)*(chartRows.length-1)))),r=chartRows[i],cx=L+i*(320-L-R)/Math.max(1,chartRows.length-1);
+  const c=$('#cross');c.setAttribute('x1',cx);c.setAttribute('x2',cx);c.setAttribute('visibility','visible');
+  $('#tip').textContent=`${short(r.d)}: fitness ${n1(r.f)} · fatiga ${n1(r.a)}`;
+}
+document.addEventListener('pointerdown',hover);document.addEventListener('pointermove',hover);
 /* ---------- vistas ---------- */
 const header=(t,sub)=>`<div class="top"><div><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><button class="sync ${sync[0]}" data-a="gh">${esc(syncText())}</button></div>`;
 function statusTag(s){
@@ -341,15 +452,19 @@ function vHoy(){
   if(!S.plan.sessions.length)return h+`<div class="card empty">${cfg()?'Todavía no hay plan cargado.':'Conecta tu repositorio privado para ver tus entrenos.'}</div>${cfg()?'':'<button class="btn" data-a="gh">Conectar</button>'}`;
   h+=`<div class="stats"><div class="stat"><b>${left??'—'}</b><span>días para ${esc(race?.short||'la carrera')}</span></div><div class="stat"><b>${done}/${wk.length}</b><span>sesiones semana</span></div><div class="stat"><b>${kd}/${keys.length}</b><span>clave hechas</span></div></div>`;
   h+='<h2>Sesión de hoy</h2>'+(now.length?now.map(s=>sessionRow(s)+`<button class="btn" data-a="open" data-id="${esc(s.id)}">${S.logs[s.id]?.done?'Ver registro':'Empezar'}</button>`).join(''):'<div class="card empty">Hoy no hay sesión del plan.</div>');
+  h+='<h2>Cómo estás hoy</h2>'+feelCard()+'<h2>Tu semana</h2>'+weekCard()+'<button class="btn ghost" data-a="timer">⏱ Cronómetro</button>';
   h+='<h2>Comidas de hoy</h2>'+mealsCard(t);
   if(next.length)h+='<h2>Siguientes</h2>'+next.map(sessionRow).join('');
+  h+=eventsCard();
   return h+'<p style="text-align:center;margin-top:20px"><a href="../">Ir a la app de dietas →</a></p>';
 }
 function vProg(){
   const done=Object.values(S.logs).filter(l=>l.done).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const names=[...new Set(Object.values(S.logs).flatMap(l=>Object.keys(l.sets||{})))];
-  let h=header('Progreso','Lo que vas registrando')+`<div class="seg"><button data-a="ptab" data-v="hyrox" aria-pressed="${pTab==='hyrox'}">Hyrox Madrid</button><button data-a="ptab" data-v="fuerza" aria-pressed="${pTab==='fuerza'}">Fuerza</button></div>`;
+  let h=header('Progreso','Lo que vas registrando')+`<div class="seg">${[['hyrox','Hyrox'],['fuerza','Fuerza'],['ritmos','Ritmos'],['forma','Forma']].map(([k,n])=>`<button data-a="ptab" data-v="${k}" aria-pressed="${pTab===k}">${n}</button>`).join('')}</div>`;
   if(pTab==='hyrox')return h+vHyrox();
+  if(pTab==='ritmos')return h+vPaces();
+  if(pTab==='forma')return h+vForm();
   const rm=S.plan.rm||{};
   if(Object.keys(rm).length)h+='<h2>Marcas de fuerza (1RM)</h2><div class="stats">'+Object.entries(rm).map(([n,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(n)}</span></div>`).join('')+'</div>';
   const ex=names.map(n=>({n,h:history(n)})).filter(x=>x.h.length);
@@ -398,8 +513,8 @@ function vGh(){
 }
 const ICON={hoy:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',cal:'<path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/>',bank:'<path d="M4 4h16v5H4zM5 9v11h14V9M10 13h4"/>',prog:'<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>'};
 function render(){
-  document.body.classList.toggle('gym',!!gym&&tab!=='gh');
-  $('#view').innerHTML=tab==='gh'?vGh():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='bank'?vBank():tab==='prog'?vProg():vHoy();
+  document.body.classList.toggle('gym',(!!gym||tab==='timer')&&tab!=='gh');
+  $('#view').innerHTML=tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='bank'?vBank():tab==='prog'?vProg():vHoy();
   $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['bank','Banco'],['prog','Progreso']].map(([k,n])=>`<button data-a="tab" data-v="${k}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('');
 }
 let prev='hoy',listY=0;
@@ -427,13 +542,23 @@ document.addEventListener('click',e=>{
   else if(a==='radj'){restEnd+=+v*1000;drawRest(true)}
   else if(a==='rstop')stopRest();
   else if(a==='ptab'){pTab=v;render()}
+  else if(a==='feel'){const f=(S.feel[today()]??={});f[t.dataset.k]=+v;S.feelPending=Date.now();save();const y=scrollY;render();scrollTo(0,y);clearTimeout(timer);timer=setTimeout(flush,2000)}
+  else if(a==='timer'){if(tab!=='timer'){prev=tab;tab='timer';stopRest();try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}render();drawTimer();scrollTo(0,0)}}
+  else if(a==='tclose'){run=null;tab=prev;if(!gym)wake(false);render()}
+  else if(a==='tmode'){S.timer.mode=v;run=null;save();render()}
+  else if(a==='tgo'){audio?.resume();if(run&&run.t0){run.acc=elapsed();run.t0=0}else{if(run&&phaseAt(Math.floor(elapsed()/1000)).end)run=null;const m=S.timer.mode;if(!run&&(m==='int'&&(!nOf('work')||!nOf('rounds'))||(m==='emom'||m==='amrap')&&!nOf('mins'))){toast('Rellena los tiempos');return}run??={acc:0,laps:[]};run.t0=Date.now();wake(true)}render();drawTimer()}
+  else if(a==='tlap'){run.laps.push(elapsed()/1000);render();drawTimer()}
+  else if(a==='treset'){run=null;render()}
   else if(a==='choice')keep(l=>{l.choice=v});
   else if(a==='rpe')keep(l=>{l.rpe=+v});
   else if(a==='done'){keep(l=>{l.done=!l.done;if(l.done)l.skipped=false});flush()}
   else if(a==='skip'){keep(l=>{l.skipped=!l.skipped;if(l.skipped)l.done=false});flush()}
 });
 document.addEventListener('input',e=>{
-  const t=e.target;if(t.id==='bq'){bQ=t.value;bN=40;$('#blist').innerHTML=bankList();return}
+  const t=e.target;
+  if(t.dataset.t){S.timer[t.dataset.t]=t.value.trim();save();return}
+  if(t.id==='cpace'||t.id==='cdist'){calc();return}
+ if(t.id==='bq'){bQ=t.value;bN=40;$('#blist').innerHTML=bankList();return}
   if(!open||tab==='gh')return;
   if(t.id==='notes')touch(open,l=>{l.notes=t.value});
   else if(t.dataset.ex)touch(open,l=>{const arr=(l.sets[t.dataset.ex]??=[]);const i=+t.dataset.i;(arr[i]??={})[t.dataset.f]=t.value.trim()});
