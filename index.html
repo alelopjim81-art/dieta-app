@@ -299,6 +299,7 @@ async function pull(db,upload){
   registerCustoms();saveLocal();return ch;
 }
 async function connectDb(){
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   const cfg=ghCfg();
   if(!cfg){DB=null;dbReady=false;setStatus('off');return}
   try{
@@ -314,8 +315,8 @@ document.addEventListener('visibilitychange',()=>{
   pull(DB,false).then(ch=>{const a=document.activeElement;if(ch&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render();setStatus('on')}).catch(e=>setStatus('err',e.message));
 });
 function openGh(){
-  const c=ghCfg()||{owner:'',repo:'dieta-datos',token:''};
-  openModal('Sincronizar con GitHub',`<p class="note">Tus semanas y pesos se guardan como archivos en un repositorio <b>privado</b> tuyo. El token se queda solo en este dispositivo.</p>
+  const c=ghCfg()||{owner:/\.github\.io$/.test(location.hostname)?location.hostname.split('.')[0]:'',repo:'dieta-datos',token:''};
+  openModal('Sincronizar con GitHub',`<p class="note">Si usas el icono de la pantalla de inicio y Safari, cada uno guarda esta conexión por separado: conéctalo en el que vayas a usar.</p><p class="note">Tus semanas y pesos se guardan como archivos en un repositorio <b>privado</b> tuyo. El token se queda solo en este dispositivo.</p>
     <label class="note">Usuario de GitHub<br><input type="text" id="gh-owner" value="${esc(c.owner)}" autocapitalize="off" autocomplete="off"></label>
     <label class="note">Repositorio de datos<br><input type="text" id="gh-repo" value="${esc(c.repo)}" autocapitalize="off" autocomplete="off"></label>
     <label class="note">Token (acceso solo a ese repositorio)<br><input type="password" id="gh-token" value="${esc(c.token)}" autocomplete="off" style="width:100%"></label>
