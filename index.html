@@ -195,6 +195,7 @@ const KEY='planificador-dieta-v1';
 let DATA=null, byId=new Map();
 let S={semanas:{},objetivos:null,propias:{},peso:80,medidas:{}};
 let weekStart=mondayOf(new Date()), tab='semana';
+{const h=location.hash.match(/semana=(\d{4}-\d\d-\d\d)/);if(h)weekStart=mondayOf(new Date(h[1]+'T12:00'))}
 let DB=null, dbReady=false, saveTimers={};
 
 const $=(s,r=document)=>r.querySelector(s);
@@ -211,7 +212,7 @@ const wkKey=()=>iso(weekStart);
 
 /* ---------- almacenamiento ---------- */
 function loadLocal(){
-  try{const t=localStorage.getItem(KEY);if(t){const o=JSON.parse(t);S.semanas=o.semanas||{};S.objetivos=o.objetivos||null;S.propias=o.propias||{};S.peso=o.peso||80;S.medidas=o.medidas||{}}}catch(e){}
+  try{const t=localStorage.getItem(KEY);if(t){const o=JSON.parse(t);S.semanas=o.semanas||{};S.objetivos=o.objetivos||null;S.propias=o.propias||{};S.peso=o.peso||80;S.medidas=o.medidas||{};S.plan=o.plan||null}}catch(e){}
 }
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function saveWeek(key){
@@ -296,6 +297,8 @@ async function pull(db,upload){
     if(!c.exists)ups.push(db.doc('config/objetivos').set({objetivos:clone(S.objetivos),peso:S.peso}));
     await Promise.all(ups);
   }
+  const pl=await db.doc('entrenos/plan').get();
+  if(pl.exists&&JSON.stringify(S.plan)!==JSON.stringify(pl.data())){S.plan=clone(pl.data());ch=true}
   registerCustoms();saveLocal();return ch;
 }
 async function connectDb(){
@@ -341,10 +344,26 @@ function dayTotals(day){
 }
 function emptyDay(tipo){const s={};SLOTS.forEach(x=>s[x]=[]);return {tipo,slots:s}}
 function getWeek(key){
-  if(!S.semanas[key]){S.semanas[key]={dias:DEF_TIPOS.map(emptyDay)}}
+  if(!S.semanas[key]){const mon=new Date(key+'T12:00');S.semanas[key]={dias:DEF_TIPOS.map((t,i)=>emptyDay(suggestTipo(addDays(mon,i))||t))}}
   const w=S.semanas[key];
   w.dias.forEach(d=>SLOTS.forEach(s=>{if(!d.slots[s])d.slots[s]=[]}));
   return w;
+}
+const planOn=date=>(S.plan?.sessions||[]).filter(x=>x.date===iso(date));
+function suggestTipo(date){
+  const all=(S.plan?.sessions||[]).map(x=>x.date).sort(),ss=planOn(date),k=iso(date);
+  if(ss.some(x=>x.kind==='Fuerza'))return 'fuerza';
+  if(ss.some(x=>x.kind==='Hyrox'||(x.kind==='Carrera'&&x.key)))return 'intensa';
+  if(ss.length)return 'fuerza';
+  if(!all.length)return null;
+  const a=new Date(all[0]+'T12:00'),b=new Date(all[all.length-1]+'T12:00');
+  if(k<iso(addDays(a,-((a.getDay()+6)%7)))||k>iso(addDays(b,6-((b.getDay()+6)%7))))return null;
+  return [1,3,5].includes(date.getDay())?'fuerza':'descanso';
+}
+function trainLine(date,i,tipo){
+  const ss=planOn(date),sug=suggestTipo(date);if(!sug)return '';
+  const name=ss.length?ss.map(x=>x.title).join(' + '):[1,3,5].includes(date.getDay())?'AR Training':'Sin entreno en el plan';
+  return `<p class="note" style="margin:8px 0 0"><a href="entrenos/">Entreno: ${esc(name)}</a>${sug!==tipo?` <button class="btn small ghost" data-act="tipo" data-d="${i}" data-k="${sug}">Cambiar a ${esc(TIPO_NOM[sug])}</button>`:''}</p>`;
 }
 function weekHasData(w){return w.dias.some(d=>SLOTS.some(s=>d.slots[s].length))}
 
@@ -397,7 +416,7 @@ function dayHtml(d,i){
   }).join('');
   return `<section class="day" aria-label="${DIAS[i]}">
     <div class="dayhead"><h3>${DIAS[i]}<small>${dm(date)}</small></h3>
-      <div class="seg" role="group" aria-label="Tipo de día">${TIPOS.map(([k,n])=>`<button data-act="tipo" data-d="${i}" data-k="${k}" aria-pressed="${d.tipo===k}">${n}</button>`).join('')}</div></div>
+      <div class="seg" role="group" aria-label="Tipo de día">${TIPOS.map(([k,n])=>`<button data-act="tipo" data-d="${i}" data-k="${k}" aria-pressed="${d.tipo===k}">${n}</button>`).join('')}</div>${trainLine(date,i,d.tipo)}</div>
     <div class="facts">
       <div class="kcalrow"><span class="lbl">Energía</span><span class="big">${fmt(t.kcal)}</span><span class="of">/ ${fmt(T.kcal)} kcal</span><span class="rest" style="color:${rest<0?'var(--over)':'var(--muted)'}">${restTxt}</span></div>
       ${bar('Proteína','p',t.p,T.p,'g')}${bar('Hidratos','c',t.c,T.c,'g')}${bar('Grasa','f',t.f,T.f,'g')}
