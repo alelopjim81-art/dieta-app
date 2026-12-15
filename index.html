@@ -595,7 +595,7 @@ function sendCard(id,title,text,html,empty,hint){
   SEND[id]=text;SENDH[id]={title,html};
   const wa=encodeURIComponent(text);
   return `<section class="card"><h2>${esc(title)}</h2>
-    ${empty?`<p class="empty">${hint}</p>`:`<div class="row2"><button class="btn primary" data-act="sendcopy" data-k="${id}">Copiar mensaje</button><button class="btn" data-act="sprint" data-k="${id}">PDF y compartir</button>${wa.length<6500?`<a class="btn" href="https://wa.me/?text=${wa}" target="_blank" rel="noopener">Abrir WhatsApp</a>`:'<span class="note">Es largo para abrir WhatsApp directo. Copia y pega.</span>'}</div>
+    ${empty?`<p class="empty">${hint}</p>`:`<div class="row2"><button class="btn primary" data-act="sendcopy" data-k="${id}">Copiar mensaje</button><button class="btn" data-act="sprint" data-k="${id}">PDF y compartir</button><button class="btn" data-act="sview" data-k="${id}">Ver PDF</button>${wa.length<6500?`<a class="btn" href="https://wa.me/?text=${wa}" target="_blank" rel="noopener">Abrir WhatsApp</a>`:'<span class="note">Es largo para abrir WhatsApp directo. Copia y pega.</span>'}</div>
     <details style="margin-top:10px"><summary class="note" style="cursor:pointer;padding:6px 0">Ver cómo lo verá</summary>${html}</details>`}
   </section>`;
 }
@@ -616,7 +616,7 @@ function viewEnviar(){
     <span class="note">Desde la semana del ${dm(weekStart)}</span><span class="spacer"></span>
     <label class="note"><input type="checkbox" id="smacros" ${sendMacros?'checked':''}> Incluir kcal y macros de cada día</label></div>
   <div class="grid2">${cards.join('')}</div>
-  <p class="note" style="margin-top:12px">El mensaje sale como texto con negritas de WhatsApp, sin tablas, con cada alimento y su cantidad. Para cambiar de semana usa las flechas de la pestaña Semana.</p>`;
+  <p class="note" style="margin-top:12px">El mensaje sale como texto con negritas de WhatsApp, sin tablas, con cada alimento y su cantidad. Para cambiar de semana usa las flechas de la pestaña Semana. Versión 4.</p>`;
 }
 let pdfLibP=null;
 function loadPdfLib(){
@@ -646,15 +646,26 @@ function makePdf(jsPDF,X){
   const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...GRAY);doc.text(`Página ${i} de ${n}`,W-M-60,830)}
   return doc;
 }
-async function printSend(k){
+async function printSend(k,mode){
   const X=SENDP[k];if(!X)return;
-  if(!window.jspdf){toast('Preparando el generador de PDF, vuelve a pulsar en un momento');loadPdfLib().then(()=>toast('Listo, pulsa otra vez'),e=>toast(e.message));return}
+  if(!window.jspdf){toast('Preparando el generador de PDF, vuelve a pulsar en un momento',3500);loadPdfLib().then(()=>toast('Listo, pulsa otra vez',3000),e=>toast(e.message,4000));return}
+  let doc,blob,name,file;
   try{
-    const doc=makePdf(window.jspdf.jsPDF,X),blob=doc.output('blob'),name=(X.type==='diet'?'dieta':'compra')+'-'+iso(weekStart)+'.pdf',file=new File([blob],name,{type:'application/pdf'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e&&e.name==='AbortError')return}}
-    const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
-    toast('PDF generado');
-  }catch(e){toast('No se pudo crear el PDF: '+e.message)}
+    doc=makePdf(window.jspdf.jsPDF,X);blob=doc.output('blob');
+    name=(X.type==='diet'?'dieta':'compra')+'-'+iso(weekStart)+'.pdf';file=new File([blob],name,{type:'application/pdf'});
+  }catch(e){toast('No se pudo crear el PDF: '+e.message,5000);return}
+  const u=URL.createObjectURL(blob);setTimeout(()=>URL.revokeObjectURL(u),600000);
+  if(mode==='view'){
+    const w=window.open(u,'_blank');
+    if(!w){location.href=u}
+    return;
+  }
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:name});return}
+    catch(e){if(e&&e.name==='AbortError')return;toast('No se pudo compartir ('+((e&&e.name)||'error')+'). Abro el PDF.',4000)}
+  }
+  const w=window.open(u,'_blank');
+  if(!w){const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();toast('PDF generado: '+name,4000)}
 }
 function copyOrShow(title,text){
   try{navigator.clipboard.writeText(text).then(()=>toast('Copiado, pégalo en WhatsApp'),()=>openText(title,text))}catch(e){openText(title,text)}
@@ -668,7 +679,7 @@ function openModal(title,body,footer){
 function closeModal(){$('#modalRoot').innerHTML='';pickCtx=null}
 let yesFn=null, copySrc=0;
 function askYes(title,msg,fn){yesFn=fn;openModal(title,`<p style="margin:0">${esc(msg)}</p>`,`<button class="btn" data-act="close">Cancelar</button><button class="btn primary" data-act="yes">Continuar</button>`)}
-function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),1800)}
+function toast(t,ms){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),ms||1800)}
 let pickCtx=null;
 function pickRows(){
   const {d,s,q,solo}=pickCtx;const w=getWeek(wkKey());const day=w.dias[d];
@@ -753,6 +764,7 @@ document.addEventListener('click',e=>{
     case 'meddel':delMed(t.dataset.f);break;
     case 'sendcopy':copyOrShow('Mensaje',SEND[t.dataset.k]||'');break;
     case 'sprint':printSend(t.dataset.k);break;
+    case 'sview':printSend(t.dataset.k,'view');break;
     case 'gh':openGh();break;
     case 'ghsave':{const o=$('#gh-owner').value.trim(),r=$('#gh-repo').value.trim(),k=$('#gh-token').value.trim();if(!o||!r||!k){$('#gh-err').textContent='Rellena los tres campos.';break}localStorage.setItem(GHK,JSON.stringify({owner:o,repo:r,token:k}));closeModal();connectDb();break}
     case 'ghpull':{
