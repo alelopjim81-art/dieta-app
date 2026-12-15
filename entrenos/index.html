@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Entrenos</title>
+<meta name="theme-color" content="#f6f7f9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Entrenos">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#151b26;--muted:#6b7483;--line:#e7e9ee;--soft:#f1f3f6;--accent:#2f5bea;--accent-soft:#eaf0ff;--ok:#178a52;--ok-soft:#e6f5ed;--warn:#b25e09;--warn-soft:#fdf0df;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Figtree,-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto;padding:16px}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 2px 8px}
+h3{font-size:17px;font-weight:700}
+.sub{color:var(--muted);font-size:14px}
+.sync{font-size:12px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;color:var(--muted);white-space:nowrap}
+.sync.on{color:var(--ok)}.sync.err{color:var(--warn)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px}
+.tap{display:block;width:100%;text-align:left}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--soft);color:var(--muted);margin-right:6px}
+.tag.key{background:var(--accent-soft);color:var(--accent)}
+.tag.done{background:var(--ok-soft);color:var(--ok)}
+.tag.late{background:var(--warn-soft);color:var(--warn)}
+.day{width:44px;text-align:center;flex:none}
+.day b{display:block;font-size:20px;font-weight:800;line-height:1.1}
+.day span{font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:24px;font-weight:800}
+.stat span{font-size:12px;color:var(--muted)}
+.btn{display:block;width:100%;text-align:center;border-radius:12px;padding:14px;font-weight:700;background:var(--accent);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.ok{background:var(--ok)}
+.back{color:var(--accent);font-weight:600;padding:8px 0}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;margin-bottom:12px;gap:3px}
+.seg button{flex:1;padding:10px 6px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,30,50,.12)}
+.lines{list-style:none;margin-top:6px}
+.lines li{padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.lines li:first-child{border-top:0}
+.run{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.run:first-of-type{border-top:0}
+.run b{font-weight:800}
+.run .pace{font-weight:700;color:var(--accent);white-space:nowrap}
+.run small{grid-column:2/4;color:var(--muted);font-size:13px}
+.sets{width:100%;margin-top:10px}
+.set{display:grid;grid-template-columns:26px 1fr 1fr 46px;gap:8px;align-items:center;margin-bottom:6px}
+.set.head{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;text-align:center;margin-bottom:4px}
+.set i{font-style:normal;color:var(--muted);font-weight:700;text-align:center}
+input[type=text],input[type=password],textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;font-size:16px}
+.set input{text-align:center;font-weight:700;background:var(--soft);border-color:transparent}
+.check{height:44px;border-radius:10px;background:var(--soft);font-weight:800;color:#aab2bf;font-size:18px}
+.check[aria-pressed=true]{background:var(--ok);color:#fff}
+.set.ok input{background:var(--ok-soft)}
+.splits{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.splits input{text-align:center;padding:8px 2px;background:var(--soft);border-color:transparent}
+.rpe{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:8px 0 12px}
+.rpe button{height:38px;border-radius:8px;background:var(--soft);font-weight:700;font-size:14px}
+.rpe button[aria-pressed=true]{background:var(--accent);color:#fff}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;padding:10px 0 12px;font-size:12px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px}
+nav button[aria-current=page]{color:var(--accent)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.empty{color:var(--muted);text-align:center;padding:28px 10px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<nav id="nav"></nav>
+<script>
+const GHK='planificador-gh', LS='entrenos-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monday=s=>{const d=pd(s);return iso(addD(d,-((d.getDay()+6)%7)))};
+const DW=['dom','lun','mar','mié','jue','vie','sáb'], MO=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const short=s=>{const d=pd(s);return d.getDate()+' '+MO[d.getMonth()]};
+const today=()=>iso(new Date());
+
+let S={plan:{sessions:[],weeks:{}},logs:{},pending:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){}
+const save=()=>localStorage.setItem(LS,JSON.stringify(S));
+let tab='hoy', open=null, sync=['off',''];
+
+/* ---------- GitHub (repositorio privado) ---------- */
+const cfg=()=>{try{return JSON.parse(localStorage.getItem(GHK)||'null')}catch(e){return null}};
+function api(path,opt){
+  const c=cfg();
+  return fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}${path}`,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'}});
+}
+const fail=r=>new Error(r.status===401?'token no válido':r.status===403?'sin permiso':r.status===404?'no encontrado':'error '+r.status);
+const b64=x=>btoa(unescape(encodeURIComponent(x))), unb64=x=>decodeURIComponent(escape(atob(x.replace(/\n/g,''))));
+async function readJson(path){
+  const r=await api('/contents/'+path);if(r.status===404)return null;if(!r.ok)throw fail(r);
+  const j=await r.json();return {sha:j.sha,data:JSON.parse(unb64(j.content))};
+}
+async function writeJson(path,data){
+  for(let k=0;k<2;k++){
+    const cur=await readJson(path);
+    const r=await api('/contents/'+path,{method:'PUT',body:JSON.stringify({message:'entrenos: '+path,content:b64(JSON.stringify(data,null,1)),...(cur?{sha:cur.sha}:{})})});
+    if(r.ok)return;
+    if(r.status!==409&&r.status!==422)throw fail(r);
+  }
+  throw new Error('conflicto al guardar');
+}
+let pushing=Promise.resolve();
+function flush(){
+  pushing=pushing.then(async()=>{
+    if(!cfg())return;
+    for(const id of Object.keys(S.pending)){
+      const sent=S.logs[id].updated;
+      await writeJson(`entrenos/registros/${id}.json`,S.logs[id]);
+      if(S.logs[id].updated===sent){delete S.pending[id];save()}
+    }
+    setSync('on');
+  }).catch(e=>setSync('err',e.message));
+  return pushing;
+}
+async function connect(){
+  if(!cfg()){setSync('off');return}
+  setSync('wait');
+  try{
+    const info=await api('');if(!info.ok)throw fail(info);
+    if(!(await info.json()).private)throw new Error('el repositorio debe ser privado');
+    const p=await readJson('entrenos/plan.json');if(p)S.plan=p.data;
+    const r=await api('/contents/entrenos/registros');
+    if(r.ok){
+      const files=(await r.json()).filter(f=>f.name.endsWith('.json'));
+      await Promise.all(files.map(async f=>{const x=await readJson('entrenos/registros/'+f.name);const id=f.name.slice(0,-5);
+        if(x&&!S.pending[id]&&(!S.logs[id]||(x.data.updated||0)>=(S.logs[id].updated||0)))S.logs[id]=x.data}));
+    }else if(r.status!==404)throw fail(r);
+    save();await flush();
+    if(!/INPUT|TEXTAREA/.test(document.activeElement.tagName))render();
+  }catch(e){setSync('err',navigator.onLine?e.message:'sin conexión')}
+}
+function setSync(st,msg){sync=[st,msg||''];const e=$('.sync');if(e){e.className='sync '+st;e.textContent=syncText()}}
+const syncText=()=>sync[0]==='on'?'Sincronizado':sync[0]==='wait'?'Conectando…':sync[0]==='err'?'Pendiente: '+sync[1]:'Sin conectar';
+
+/* ---------- registros ---------- */
+const sessions=()=>[...S.plan.sessions].sort((a,b)=>a.date.localeCompare(b.date));
+const byId=id=>S.plan.sessions.find(s=>s.id===id);
+const logOf=id=>S.logs[id]||{id,sets:{},splits:{}};
+let timer;
+function touch(id,fn){
+  const l=S.logs[id]||{id,sets:{},splits:{}};fn(l);l.date=byId(id)?.date;l.title=byId(id)?.title;l.updated=Date.now();
+  S.logs[id]=l;S.pending[id]=1;save();clearTimeout(timer);timer=setTimeout(flush,2500);
+}
+const blocksOf=(s,l)=>[...(s.blocks||[]),...(s.choices?((s.choices.find(c=>c.id===l.choice)||{}).blocks||[]):[]),...(s.after||[])];
+function history(name,skip){
+  return Object.values(S.logs).filter(l=>l.id!==skip&&l.sets&&l.sets[name]).map(l=>({date:l.date,sets:l.sets[name].filter(x=>x&&x.ok)})).filter(h=>h.sets.length).sort((a,b)=>b.date.localeCompare(a.date));
+}
+const setsText=a=>a.map(x=>(x.kg?x.kg+' kg × ':'')+(x.reps||'—')).join(' · ');
+
+/* ---------- vistas ---------- */
+const header=(t,sub)=>`<div class="top"><div><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><button class="sync ${sync[0]}" data-a="gh">${esc(syncText())}</button></div>`;
+function statusTag(s){
+  const l=S.logs[s.id];
+  if(l&&l.done)return '<span class="tag done">Hecho</span>';
+  if(l&&l.skipped)return '<span class="tag late">No hecho</span>';
+  if(s.date<today())return '<span class="tag late">Sin registrar</span>';
+  return '';
+}
+function sessionRow(s){
+  const d=pd(s.date);
+  return `<button class="card tap" data-a="open" data-id="${esc(s.id)}"><div class="row"><div class="day"><span>${DW[d.getDay()]}</span><b>${d.getDate()}</b></div><div class="grow"><h3>${esc(s.title)}</h3><div style="margin-top:4px">${s.key?'<span class="tag key">CLAVE</span>':''}<span class="tag">${esc(s.kind)}</span>${statusTag(s)}</div></div></div></button>`;
+}
+function vHoy(){
+  const t=today(),all=sessions(),now=all.filter(s=>s.date===t),next=all.filter(s=>s.date>t).slice(0,2);
+  const wk=all.filter(s=>monday(s.date)===monday(t)),done=wk.filter(s=>S.logs[s.id]?.done).length,keys=wk.filter(s=>s.key),kd=keys.filter(s=>S.logs[s.id]?.done).length;
+  const race=S.plan.race,left=race?Math.round((pd(race.date)-pd(t))/864e5):null;
+  const d=pd(t);
+  let h=header('Hoy',`${DW[d.getDay()]} ${short(t)}`);
+  if(!S.plan.sessions.length)return h+`<div class="card empty">${cfg()?'Todavía no hay plan cargado.':'Conecta tu repositorio privado para ver tus entrenos.'}</div>${cfg()?'':'<button class="btn" data-a="gh">Conectar</button>'}`;
+  h+=`<div class="stats"><div class="stat"><b>${left??'—'}</b><span>días para ${esc(race?.short||'la carrera')}</span></div><div class="stat"><b>${done}/${wk.length}</b><span>sesiones semana</span></div><div class="stat"><b>${kd}/${keys.length}</b><span>clave hechas</span></div></div>`;
+  h+='<h2>Sesión de hoy</h2>'+(now.length?now.map(s=>sessionRow(s)+`<button class="btn" data-a="open" data-id="${esc(s.id)}">${S.logs[s.id]?.done?'Ver registro':'Empezar'}</button>`).join(''):'<div class="card empty">Hoy no hay sesión del plan.</div>');
+  if(next.length)h+='<h2>Siguientes</h2>'+next.map(sessionRow).join('');
+  return h+'<p style="text-align:center;margin-top:20px"><a href="../">Ir a la app de dietas →</a></p>';
+}
+function vPlan(){
+  const g={};sessions().forEach(s=>(g[monday(s.date)]??=[]).push(s));
+  let h=header('Plan','Semana a semana');
+  for(const k of Object.keys(g).sort()){
+    const w=S.plan.weeks[k]||{};
+    h+=`<h2>${short(k)} – ${short(iso(addD(pd(k),6)))}${w.title?' · '+esc(w.title):''}</h2>${w.note?`<p class="sub" style="margin:0 2px 8px">${esc(w.note)}</p>`:''}`+g[k].map(sessionRow).join('');
+  }
+  return h+(Object.keys(g).length?'':'<div class="card empty">Sin sesiones.</div>');
+}
+function vProg(){
+  const done=Object.values(S.logs).filter(l=>l.done).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const names=[...new Set(Object.values(S.logs).flatMap(l=>Object.keys(l.sets||{})))];
+  let h=header('Progreso','Lo que vas registrando');
+  const rm=S.plan.rm||{};
+  if(Object.keys(rm).length)h+='<h2>Marcas de fuerza (1RM)</h2><div class="stats">'+Object.entries(rm).map(([n,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(n)}</span></div>`).join('')+'</div>';
+  const ex=names.map(n=>({n,h:history(n)})).filter(x=>x.h.length);
+  h+='<h2>Ejercicios</h2>'+(ex.length?ex.map(x=>`<div class="card"><h3>${esc(x.n)}</h3><ul class="lines">${x.h.slice(0,4).map(r=>`<li><span class="sub">${short(r.date)}</span><br>${esc(setsText(r.sets))}</li>`).join('')}</ul></div>`).join(''):'<div class="card empty">Cuando marques series, aparecerá aquí su evolución.</div>');
+  h+='<h2>Sesiones hechas</h2>'+(done.length?done.map(l=>`<button class="card tap" data-a="open" data-id="${esc(l.id)}"><h3>${esc(l.title||l.id)}</h3><div class="sub">${short(l.date)}${l.rpe?' · RPE '+l.rpe:''}</div></button>`).join(''):'<div class="card empty">Aún ninguna.</div>');
+  return h;
+}
+function vBlock(s,l,b){
+  if(b.t==='run'){
+    let h=`<div class="card"><h3>${esc(b.title)}</h3>${b.rows.map(r=>`<div class="run"><b>${esc(r.n)}</b><span>${esc(r.what)}</span><span class="pace">${esc(r.target||'')}</span>${r.rest?`<small>${esc(r.rest)}</small>`:''}</div>`).join('')}`;
+    if(b.splits)h+=`<div class="sub" style="margin-top:8px">Tus tiempos por serie (opcional)</div><div class="splits">${Array.from({length:b.splits},(_,i)=>`<input type="text" inputmode="numeric" aria-label="Serie ${i+1}" placeholder="${i+1}" data-split="${esc(b.title)}" data-i="${i}" value="${esc(l.splits?.[b.title]?.[i]||'')}">`).join('')}</div>`;
+    return h+'</div>';
+  }
+  if(b.t==='lift'){
+    const last=history(b.name,s.id)[0];
+    return `<div class="card"><h3>${esc(b.name)}</h3><div class="sub">${esc(b.scheme||'')}</div>${last?`<div class="sub">Última vez (${short(last.date)}): ${esc(setsText(last.sets))}</div>`:''}
+    <div class="sets"><div class="set head"><span>#</span><span>${esc(b.unit||'kg')}</span><span>reps</span><span></span></div>${b.sets.map((p,i)=>{
+      const x=l.sets?.[b.name]?.[i]||{},pkg=p.kg??last?.sets[i]?.kg??'';
+      return `<div class="set${x.ok?' ok':''}"><i>${i+1}</i><input type="text" inputmode="decimal" aria-label="Peso serie ${i+1}" data-ex="${esc(b.name)}" data-i="${i}" data-f="kg" value="${esc(x.kg??'')}" placeholder="${esc(pkg)}"><input type="text" inputmode="numeric" aria-label="Repeticiones serie ${i+1}" data-ex="${esc(b.name)}" data-i="${i}" data-f="reps" value="${esc(x.reps??'')}" placeholder="${esc(p.reps)}"><button class="check" aria-label="Serie ${i+1} hecha" aria-pressed="${!!x.ok}" data-a="set" data-ex="${esc(b.name)}" data-i="${i}" data-kg="${esc(pkg)}" data-reps="${esc(p.reps)}">✓</button></div>`}).join('')}</div></div>`;
+  }
+  return `<div class="card"><h3>${esc(b.title)}</h3><ul class="lines">${b.lines.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+}
+function vSession(){
+  const s=byId(open);if(!s){open=null;return vHoy()}
+  const l=logOf(s.id);
+  let h=`<div class="top"><button class="back" data-a="back">‹ Volver</button><button class="sync ${sync[0]}" data-a="gh">${esc(syncText())}</button></div>
+  <h1 style="font-size:23px">${esc(s.title)}</h1><div style="margin:8px 0 14px">${s.key?'<span class="tag key">CLAVE</span>':''}<span class="tag">${DW[pd(s.date).getDay()]} ${short(s.date)}</span><span class="tag">${esc(s.kind)}</span>${statusTag(s)}</div>`;
+  if(s.note)h+=`<div class="card sub">${esc(s.note)}</div>`;
+  (s.blocks||[]).forEach(b=>h+=vBlock(s,l,b));
+  if(s.choices){
+    h+=`<h2>${esc(s.pick||'Elige')}</h2><div class="seg">${s.choices.map(c=>`<button data-a="choice" data-v="${esc(c.id)}" aria-pressed="${l.choice===c.id}">${esc(c.label)}</button>`).join('')}</div>`;
+    const c=s.choices.find(c=>c.id===l.choice);
+    h+=c?(c.when?`<p class="sub" style="margin:0 2px 10px">${esc(c.when)}</p>`:'')+c.blocks.map(b=>vBlock(s,l,b)).join(''):'<div class="card empty">Elige una opción para ver los ejercicios.</div>';
+  }
+  (s.after||[]).forEach(b=>h+=vBlock(s,l,b));
+  h+=`<h2>Cómo ha ido</h2><div class="card"><div class="sub">Esfuerzo (RPE)</div><div class="rpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-a="rpe" data-v="${n}" aria-pressed="${l.rpe===n}">${n}</button>`).join('')}</div><textarea rows="3" id="notes" placeholder="Sensaciones, pesos, ritmos…">${esc(l.notes||'')}</textarea></div>
+  <button class="btn ${l.done?'ok':''}" data-a="done">${l.done?'✓ Sesión hecha':'Marcar como hecha'}</button><button class="btn ghost" data-a="skip" style="margin-top:8px">${l.skipped?'Marcada como no hecha':'No la he hecho'}</button>`;
+  return h;
+}
+function vGh(){
+  const c=cfg()||{owner:/\.github\.io$/.test(location.hostname)?location.hostname.split('.')[0]:'',repo:'dieta-datos',token:''};
+  return `<div class="top"><button class="back" data-a="back">‹ Volver</button></div><h1>Conexión</h1><p class="sub" style="margin:6px 0 14px">Usa el mismo repositorio privado y el mismo token que la app de dietas. El token se queda en este dispositivo.</p>
+  <div class="card"><label>Usuario de GitHub<input type="text" id="o" value="${esc(c.owner)}" autocapitalize="off" autocomplete="off"></label><label>Repositorio de datos<input type="text" id="r" value="${esc(c.repo)}" autocapitalize="off" autocomplete="off"></label><label>Token<input type="password" id="k" value="${esc(c.token)}" autocomplete="off"></label><button class="btn" data-a="ghsave">Conectar</button></div>
+  ${cfg()?'<button class="btn ghost" data-a="ghpull">Actualizar ahora</button>':''}<p style="margin-top:18px;text-align:center"><a href="../">Ir a la app de dietas</a></p>`;
+}
+const ICON={hoy:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',plan:'<path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/>',prog:'<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>'};
+function render(){
+  $('#view').innerHTML=tab==='gh'?vGh():open?vSession():tab==='plan'?vPlan():tab==='prog'?vProg():vHoy();
+  $('#nav').innerHTML=[['hoy','Hoy'],['plan','Plan'],['prog','Progreso']].map(([k,n])=>`<button data-a="tab" data-v="${k}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('');
+}
+let prev='hoy',listY=0;
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v;
+  const keep=fn=>{const y=scrollY;touch(open,fn);render();scrollTo(0,y)};
+  if(a==='tab'){tab=v;open=null;render();scrollTo(0,0)}
+  else if(a==='open'){listY=scrollY;open=t.dataset.id;render();scrollTo(0,0)}
+  else if(a==='back'){if(tab==='gh'){tab=prev;render()}else{open=null;render();scrollTo(0,listY)}}
+  else if(a==='gh'){if(tab!=='gh'){prev=tab;tab='gh';render();scrollTo(0,0)}}
+  else if(a==='ghsave'){const o=$('#o').value.trim(),r=$('#r').value.trim(),k=$('#k').value.trim();if(o&&r&&k){localStorage.setItem(GHK,JSON.stringify({owner:o,repo:r,token:k}));tab='hoy';open=null;render();connect()}}
+  else if(a==='ghpull'){tab=prev;render();connect()}
+  else if(a==='set')keep(l=>{const ex=t.dataset.ex,i=+t.dataset.i;const arr=(l.sets[ex]??=[]);const x=arr[i]||{};x.ok=!x.ok;if(x.ok){x.kg=x.kg||t.dataset.kg;x.reps=x.reps||t.dataset.reps}arr[i]=x});
+  else if(a==='choice')keep(l=>{l.choice=v});
+  else if(a==='rpe')keep(l=>{l.rpe=+v});
+  else if(a==='done'){keep(l=>{l.done=!l.done;if(l.done)l.skipped=false});flush()}
+  else if(a==='skip'){keep(l=>{l.skipped=!l.skipped;if(l.skipped)l.done=false});flush()}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;if(!open||tab==='gh')return;
+  if(t.id==='notes')touch(open,l=>{l.notes=t.value});
+  else if(t.dataset.ex)touch(open,l=>{const arr=(l.sets[t.dataset.ex]??=[]);const i=+t.dataset.i;(arr[i]??={})[t.dataset.f]=t.value.trim()});
+  else if(t.dataset.split)touch(open,l=>{((l.splits??={})[t.dataset.split]??=[])[+t.dataset.i]=t.value.trim()});
+});
+document.addEventListener('visibilitychange',()=>{if(!cfg())return;if(document.hidden)flush();else connect()});
+addEventListener('online',()=>connect());
+render();connect();
+</script>
+</body>
+</html>
