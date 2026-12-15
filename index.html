@@ -320,7 +320,7 @@ function openGh(){
     <label class="note">Repositorio de datos<br><input type="text" id="gh-repo" value="${esc(c.repo)}" autocapitalize="off" autocomplete="off"></label>
     <label class="note">Token (acceso solo a ese repositorio)<br><input type="password" id="gh-token" value="${esc(c.token)}" autocomplete="off" style="width:100%"></label>
     <p class="note" id="gh-err" style="color:var(--over)"></p>`,
-    `<button class="btn primary" data-act="ghsave">Conectar</button>${ghCfg()?'<button class="btn danger" data-act="ghoff">Desconectar</button>':''}<button class="btn" data-act="close">Cerrar</button>`);
+    `<button class="btn primary" data-act="ghsave">Conectar</button>${ghCfg()?'<button class="btn" data-act="ghpull">Actualizar ahora</button><button class="btn danger" data-act="ghoff">Desconectar</button>':''}<button class="btn" data-act="close">Cerrar</button>`);
 }
 
 /* ---------- comidas y macros ---------- */
@@ -719,6 +719,10 @@ document.addEventListener('click',e=>{
     case 'sprint':printSend(t.dataset.k);break;
     case 'gh':openGh();break;
     case 'ghsave':{const o=$('#gh-owner').value.trim(),r=$('#gh-repo').value.trim(),k=$('#gh-token').value.trim();if(!o||!r||!k){$('#gh-err').textContent='Rellena los tres campos.';break}localStorage.setItem(GHK,JSON.stringify({owner:o,repo:r,token:k}));closeModal();connectDb();break}
+    case 'ghpull':{
+      if(!(DB&&dbReady)){closeModal();connectDb();break}
+      const g=$('#gh-err');g.textContent='Actualizando…';
+      pull(DB,false).then(ch=>{const n=Object.values(S.semanas).filter(weekHasData).length;closeModal();render();setStatus('on');toast((ch?'Actualizado':'Ya estaba al día')+' · '+n+' semanas con comidas')}).catch(e=>{g.textContent='Error: '+e.message;setStatus('err',e.message)});break}
     case 'ghoff':localStorage.removeItem(GHK);closeModal();connectDb();toast('Desconectado. Los datos siguen en este dispositivo.');break;
     case 'detail':openDetail(t.dataset.id);break;
     case 'fslot':fSlot=t.dataset.v;render();break;
