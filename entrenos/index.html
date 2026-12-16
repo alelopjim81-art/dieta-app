@@ -189,6 +189,7 @@ async function connect(){
     const fo=await readJson('entrenos/forma.json');if(fo)S.forma=fo.data;
     const mk=await readJson('entrenos/marcas.json');if(mk&&!S.marksPending)S.marks=mk.data;
     const ca=await readJson('datos.json');if(ca){CAT=ca.data;S.cat=ca.data}
+    const pg=await readJson('entrenos/programas.json');if(pg)S.progs=pg.data;
     const hi=await readJson('entrenos/historial.json');if(hi)S.hist=hi.data;
     const dir=async(col,into)=>{const r=await api('/contents/'+col);if(r.status===404)return;if(!r.ok)throw fail(r);
       await Promise.all((await r.json()).filter(f=>f.name.endsWith('.json')).map(async f=>{const x=await readJson(col+'/'+f.name);if(x)into[f.name.slice(0,-5)]=x.data}))};
@@ -263,15 +264,22 @@ function vCal(){
   ${day.map(sessionRow).join('')}${past.map(h=>histCard(h)).join('')}${day.length||past.length?'':'<div class="card empty">Sin entrenos este día.</div>'}
   <h2>Comidas</h2>${mealsCard(sel)}`;
 }
+const dayN=p=>{const m=/D[IÍií]A\s*(\d+)/.exec(p.title);return m?+m[1]:999};
 function bankList(){
   const q=bQ.toLowerCase();
-  const list=S.hist.filter(h=>(bKind==='Todos'||h.kind===bKind)&&(!q||[h.title,h.note,h.stats,...(h.items||[]).flatMap(i=>[i.n,i.r])].join(' ').toLowerCase().includes(q)));
-  let out='',last='';
-  list.slice(0,bN).forEach(h=>{const k=h.date.slice(0,7);if(k!==last){last=k;out+=`<h2>${MONTHS[+k.slice(5)-1]} ${k.slice(0,4)}</h2>`}out+=histCard(h)});
-  return `<div class="sub" style="margin:0 2px">${list.length} entrenos</div>`+out+(list.length>bN?'<button class="btn ghost" data-a="more">Ver más</button>':'')+(list.length?'':'<div class="card empty">Nada con ese filtro.</div>');
+  const list=(S.progs||[]).map((p,i)=>({p,i})).filter(({p})=>(bKind==='Todos'||p.kind===bKind)&&(!q||[p.title,p.src,p.warm,...p.blocks.flatMap(b=>[b.n,b.t])].join(' ').toLowerCase().includes(q))).sort((a,b)=>dayN(a.p)-dayN(b.p));
+  const card=({p,i})=>`<details class="card" data-p="${i}"><summary><h3>${esc(p.title)}</h3><div style="margin-top:4px"><span class="tag">${esc(p.kind)}</span><span class="sub">${esc(p.src)}</span></div></summary></details>`;
+  if(!(S.progs||[]).length)return '<div class="card empty">Conecta tu repositorio privado y actualiza para ver tus programaciones.</div>';
+  return `<div class="sub" style="margin:0 2px 8px">${list.length} programaciones</div>`+list.slice(0,bN).map(card).join('')+(list.length>bN?'<button class="btn ghost" data-a="more">Ver más</button>':'')+(list.length?'':'<div class="card empty">Nada con ese filtro.</div>');
 }
+function progBody(p){
+  const part=(n,t)=>t?`<div class="res">${n?`<b>${esc(n)}</b><br>`:''}${esc(t)}</div>`:'';
+  return (p.warm?`<details style="margin-top:8px"><summary class="sub">Calentamiento</summary>${part('',p.warm)}</details>`:'')+p.blocks.map(b=>part(b.n,b.t)||`<div class="res"><b>${esc(b.n)}</b></div>`).join('')+part('Vuelta a la calma',p.cool);
+}
+// el detalle se pinta al abrir la tarjeta
+document.addEventListener('toggle',e=>{const d=e.target;if(d.open&&d.dataset.p&&!d.dataset.done){d.dataset.done=1;d.insertAdjacentHTML('beforeend',progBody(S.progs[+d.dataset.p]))}},true);
 function vBank(){
-  return header('Banco','Tus entrenos y resultados pasados')+`<input type="search" id="bq" placeholder="Buscar: press banca, 8×300, sled…" value="${esc(bQ)}" aria-label="Buscar"><div class="chips">${['Todos','Carrera','Hyrox','Box','Fuerza','Bici'].map(k=>`<button data-a="kind" data-v="${k}" aria-pressed="${bKind===k}">${k}</button>`).join('')}</div><div id="blist">${bankList()}</div>`;
+  return header('Banco','Tus programaciones de entreno')+`<input type="search" id="bq" placeholder="Buscar: front squat, 300 m, trineo…" value="${esc(bQ)}" aria-label="Buscar"><div class="chips">${['Todos','Fuerza','Carrera','Hyrox','WOD','Test','Otros'].map(k=>`<button data-a="kind" data-v="${k}" aria-pressed="${bKind===k}">${k}</button>`).join('')}</div><div id="blist">${bankList()}</div>`;
 }
 /* ---------- modo entreno ---------- */
 const kgNum=v=>parseFloat(String(v??'').replace(',','.'))||0;
