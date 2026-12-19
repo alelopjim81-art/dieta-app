@@ -81,6 +81,8 @@ nav.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:va
 .tile .k{font-size:13px;color:var(--muted)}
 .tile .v{font-size:26px;font-weight:700;line-height:1.15}
 .tile .d{font-size:12px;color:var(--muted)}
+.seg.wide{display:flex;margin-bottom:12px}.seg.wide button{flex:1;padding:9px 6px;font-size:14px}
+.dstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:12px}.dstrip button{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:7px 0;display:flex;flex-direction:column;align-items:center;gap:1px}.dstrip span{font-size:12px;color:var(--muted)}.dstrip b{font-size:17px}.dstrip i{width:6px;height:6px;border-radius:9px;background:var(--line);margin-top:3px}.dstrip i.on{background:var(--accent)}.dstrip .now{border-color:var(--accent)}.dstrip button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}.dstrip [aria-pressed=true] span{color:#fff}.dstrip [aria-pressed=true] i{background:#ffffff66}.dstrip [aria-pressed=true] i.on{background:#fff}
 .days{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:start}
 .day{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .dayhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px 6px}
@@ -165,17 +167,15 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-block}
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>Planificador de dietas</h1>
+      <h1>Dieta</h1>
       <div class="sub" id="sub">Cargando biblioteca de comidas…</div>
     </div>
-    <a class="status" href="entrenos/" style="text-decoration:none">Entrenos →</a> <button class="status" id="status" data-act="gh" type="button">Solo en este dispositivo</button>
+    <button class="status" id="status" data-act="gh" type="button">Solo en este dispositivo</button>
   </header>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones">
-    <button role="tab" data-tab="semana" aria-selected="true">Semana</button>
-    <button role="tab" data-tab="comidas" aria-selected="false">Comidas</button>
-    <button role="tab" data-tab="objetivos" aria-selected="false">Objetivos</button>
+    <button role="tab" data-tab="semana" aria-selected="true">Dieta</button>
     <button role="tab" data-tab="compra" aria-selected="false">Compra</button>
-    <button role="tab" data-tab="enviar" aria-selected="false">Enviar</button>
+    <button role="tab" data-tab="comidas" aria-selected="false">Comidas</button>
     <button role="tab" data-tab="seguimiento" aria-selected="false">Peso</button>
   </nav>
   <main id="view"></main>
@@ -196,6 +196,7 @@ let DATA=null, byId=new Map();
 let S={semanas:{},objetivos:null,propias:{},peso:80,medidas:{}};
 let weekStart=mondayOf(new Date()), tab='semana';
 {const h=location.hash.match(/semana=(\d{4}-\d\d-\d\d)/);if(h)weekStart=mondayOf(new Date(h[1]+'T12:00'))}
+let dSel=(new Date().getDay()+6)%7, dEdit=false, wView='dia';
 let DB=null, dbReady=false, saveTimers={};
 
 const $=(s,r=document)=>r.querySelector(s);
@@ -324,7 +325,7 @@ function openGh(){
     <label class="note">Repositorio de datos<br><input type="text" id="gh-repo" value="${esc(c.repo)}" autocapitalize="off" autocomplete="off"></label>
     <label class="note">Token (acceso solo a ese repositorio)<br><input type="password" id="gh-token" value="${esc(c.token)}" autocomplete="off" style="width:100%"></label>
     <p class="note" id="gh-err" style="color:var(--over)"></p>`,
-    `<button class="btn primary" data-act="ghsave">Conectar</button>${ghCfg()?'<button class="btn" data-act="ghpull">Actualizar ahora</button><button class="btn danger" data-act="ghoff">Desconectar</button>':''}<button class="btn" data-act="close">Cerrar</button>`);
+    `<button class="btn primary" data-act="ghsave">Conectar</button>${ghCfg()?'<button class="btn" data-act="ghpull">Actualizar ahora</button><button class="btn danger" data-act="ghoff">Desconectar</button>':''}<a class="btn" href="entrenos/">Abrir la app de entrenos</a><button class="btn" data-act="close">Cerrar</button>`);
 }
 
 /* ---------- comidas y macros ---------- */
@@ -363,7 +364,7 @@ function suggestTipo(date){
 function trainLine(date,i,tipo){
   const ss=planOn(date),sug=suggestTipo(date);if(!sug)return '';
   const name=ss.length?ss.map(x=>x.title).join(' + '):[1,3,5].includes(date.getDay())?'AR Training':'Sin entreno en el plan';
-  return `<p class="note" style="margin:8px 0 0"><a href="entrenos/">Entreno: ${esc(name)}</a>${sug!==tipo?` <button class="btn small ghost" data-act="tipo" data-d="${i}" data-k="${sug}">Cambiar a ${esc(TIPO_NOM[sug])}</button>`:''}</p>`;
+  return `<p class="note" style="margin:8px 0 0">Entreno: ${esc(name)}${sug!==tipo?` <button class="btn small ghost" data-act="tipo" data-d="${i}" data-k="${sug}">Cambiar a ${esc(TIPO_NOM[sug])}</button>`:''}</p>`;
 }
 function weekHasData(w){return w.dias.some(d=>SLOTS.some(s=>d.slots[s].length))}
 
@@ -410,9 +411,9 @@ function dayHtml(d,i){
       const m=byId.get(it.id);if(!m)return '';const mm=mac(it);
       return `<div class="item"><button class="nm" data-act="detail" data-id="${esc(it.id)}">${esc(m.name)}</button>
         <span class="mm">${fmt(mm.kcal)} kcal · P ${fmt(mm.p)} · C ${fmt(mm.c)} · G ${fmt(mm.f)}</span>
-        <span class="ctl"><button class="ib" data-act="xminus" data-d="${i}" data-s="${esc(s)}" data-j="${j}" aria-label="Reducir ración">−</button><span class="x">×${String(it.x||1).replace('.',',')}</span><button class="ib" data-act="xplus" data-d="${i}" data-s="${esc(s)}" data-j="${j}" aria-label="Aumentar ración">+</button><button class="ib" data-act="rm" data-d="${i}" data-s="${esc(s)}" data-j="${j}" aria-label="Quitar">×</button></span></div>`;
+        ${dEdit?`<span class="ctl"><button class="ib" data-act="xminus" data-d="${i}" data-s="${esc(s)}" data-j="${j}" aria-label="Reducir ración">−</button><span class="x">×${String(it.x||1).replace('.',',')}</span><button class="ib" data-act="xplus" data-d="${i}" data-s="${esc(s)}" data-j="${j}" aria-label="Aumentar ración">+</button><button class="ib" data-act="rm" data-d="${i}" data-s="${esc(s)}" data-j="${j}" aria-label="Quitar">×</button></span>`:(it.x||1)!==1?`<span class="note">Ración ×${String(it.x).replace('.',',')}</span>`:''}</div>`;
     }).join(''):`<div class="empty">Sin pautar</div>`;
-    return `<div class="slot"><div class="slothead"><b>${s}</b><button class="btn small ghost" data-act="add" data-d="${i}" data-s="${esc(s)}">+ Añadir</button></div>${list}</div>`;
+    return `<div class="slot"><div class="slothead"><b>${s}</b>${dEdit||!items.length?`<button class="btn small ghost" data-act="add" data-d="${i}" data-s="${esc(s)}">+ Añadir</button>`:''}</div>${list}</div>`;
   }).join('');
   return `<section class="day" aria-label="${DIAS[i]}">
     <div class="dayhead"><h3>${DIAS[i]}<small>${dm(date)}</small></h3>
@@ -422,7 +423,8 @@ function dayHtml(d,i){
       ${bar('Proteína','p',t.p,T.p,'g')}${bar('Hidratos','c',t.c,T.c,'g')}${bar('Grasa','f',t.f,T.f,'g')}
     </div>
     ${slots}
-    <div class="dayact"><button class="btn small primary" data-act="autoday" data-d="${i}">Autocompletar</button><button class="btn small" data-act="preset" data-d="${i}">Mi dieta actual</button><button class="btn small ghost" data-act="copyday" data-d="${i}">Copiar día</button><button class="btn small ghost danger" data-act="clearday" data-d="${i}">Vaciar</button></div>
+    <div class="dayact" style="display:block"><button class="btn" style="width:100%" data-act="dedit" aria-pressed="${dEdit}">${dEdit?'Terminar de editar':'Editar este día'}</button></div>${dEdit?`
+    <div class="dayact"><button class="btn small primary" data-act="autoday" data-d="${i}">Autocompletar</button><button class="btn small" data-act="preset" data-d="${i}">Mi dieta actual</button><button class="btn small ghost" data-act="copyday" data-d="${i}">Copiar día</button><button class="btn small ghost danger" data-act="clearday" data-d="${i}">Vaciar</button></div>`:''}
   </section>`;
 }
 function viewSemana(){
@@ -431,16 +433,15 @@ function viewSemana(){
   w.dias.forEach(d=>{const t=dayTotals(d);if(t.kcal>0){n++;['kcal','p','c','f'].forEach(k=>{sum[k]+=t[k];tg[k]+=S.objetivos[d.tipo][k]})}});
   const av=k=>n?sum[k]/n:0, at=k=>n?tg[k]/n:0;
   const tile=(cls,k,lab,u)=>`<div class="tile ${cls}"><div class="k">${lab}</div><div class="v">${n?fmt(av(k)):'–'}<span style="font-size:14px;font-weight:500"> ${u}</span></div><div class="d">${n?(k==='kcal'?`objetivo ${fmt(at(k))}`:`objetivo ${fmt(at(k))} · ${f1(av(k)/S.peso)} g/kg`):'sin días pautados'}</div></div>`;
-  return `<div class="bar">
-      <div class="weeknav"><button class="btn small" data-act="wprev" aria-label="Semana anterior">←</button><strong>${dm(weekStart)} – ${dm(end)}</strong><button class="btn small" data-act="wnext" aria-label="Semana siguiente">→</button><button class="btn small ghost" data-act="wnow">Hoy</button></div>
-      <span class="spacer"></span>
-      <button class="btn primary" data-act="autoweek">Autocompletar semana</button>
-      <button class="btn" data-act="copyprev">Copiar semana anterior</button>
-      <button class="btn ghost" data-act="exportweek">Ver como texto</button>
-    </div>
-    <div class="summary">${tile('','kcal','Energía media','kcal')}${tile('p','p','Proteína media','g')}${tile('c','c','Hidratos medios','g')}${tile('f','f','Grasa media','g')}</div>
-    <div class="days">${w.dias.map(dayHtml).join('')}</div>`;
+  const nav=`<div class="bar" style="margin-bottom:10px"><div class="weeknav"><button class="btn small" data-act="wprev" aria-label="Semana anterior">←</button><strong>${dm(weekStart)} – ${dm(end)}</strong><button class="btn small" data-act="wnext" aria-label="Semana siguiente">→</button><button class="btn small ghost" data-act="wnow">Hoy</button></div></div>
+    ${subSeg('wview',wView,[['dia','Día'],['sem','Semana entera']])}`;
+  if(wView==='sem')return nav+`<div class="summary">${tile('','kcal','Energía media','kcal')}${tile('p','p','Proteína media','g')}${tile('c','c','Hidratos medios','g')}${tile('f','f','Grasa media','g')}</div>
+    <div class="bar" style="flex-direction:column;align-items:stretch"><button class="btn primary" data-act="autoweek">Autocompletar semana</button><button class="btn" data-act="copyprev">Copiar semana anterior</button><button class="btn ghost" data-act="exportweek">Ver como texto</button></div>`;
+  const now=iso(new Date());
+  return nav+`<div class="dstrip" role="group" aria-label="Día">${w.dias.map((d,i)=>{const x=addDays(weekStart,i);return `<button data-act="dsel" data-d="${i}" aria-pressed="${i===dSel}" aria-label="${DIAS[i]} ${dm(x)}" class="${iso(x)===now?'now':''}"><span>${'LMXJVSD'[i]}</span><b>${x.getDate()}</b><i class="${SLOTS.some(s=>d.slots[s].length)?'on':''}"></i></button>`}).join('')}</div>
+    <div class="days" style="grid-template-columns:minmax(0,720px)">${dayHtml(w.dias[dSel],dSel)}</div>`;
 }
+const subSeg=(act,cur,o)=>`<div class="seg wide">${o.map(([k,n])=>`<button ${act==='tab'?`data-tab="${k}"`:`data-act="${act}" data-v="${k}"`} aria-pressed="${cur===k}">${n}</button>`).join('')}</div>`;
 function rowComida(m){
   return `<tr class="row" data-act="detail" data-id="${esc(m.id)}"><td><b>${esc(m.name)}</b><br><span class="tag">${m.slot}</span>${m.dias.map(d=>`<span class="tag">${TIPO_NOM[d]}</span>`).join('')}${m.fuente==='propia'?'<span class="tag">propia</span>':''}</td><td>${fmt(m.kcal)}</td><td>${fmt(m.p)}</td><td>${fmt(m.c)}</td><td>${fmt(m.f)}</td></tr>`;
 }
@@ -481,13 +482,14 @@ function unitTxt(k,g){const u=UNITS[k];return u?`≈ ${f1(g/u[0])} ${u[1]}${g/u[
 function viewCompra(){
   const w=getWeek(wkKey());const list=shopping(w);
   return `<div class="bar"><div class="weeknav"><button class="btn small" data-act="wprev" aria-label="Semana anterior">←</button><strong>${dm(weekStart)} – ${dm(addDays(weekStart,6))}</strong><button class="btn small" data-act="wnext" aria-label="Semana siguiente">→</button></div><span class="spacer"></span><button class="btn" data-act="exportshop">Ver como texto</button></div>
-  ${list.length?`<div class="scroll"><table class="t"><thead><tr><th>Alimento</th><th>Cantidad</th><th>Unidades</th></tr></thead><tbody>${list.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.g>=1000?f1(x.g/1000)+' kg':fmt(x.g)+' g'}</td><td>${unitTxt(x.k,x.g)}</td></tr>`).join('')}</tbody></table></div><p class="note">Pesos en crudo o seco, como en la pauta. Las verduras son una cantidad orientativa.</p>`:'<p class="empty">Esta semana no tiene comidas pautadas. Monta los días en la pestaña Semana.</p>'}`;
+  ${list.length?`<div class="scroll"><table class="t"><thead><tr><th>Alimento</th><th>Cantidad</th><th>Unidades</th></tr></thead><tbody>${list.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.g>=1000?f1(x.g/1000)+' kg':fmt(x.g)+' g'}</td><td>${unitTxt(x.k,x.g)}</td></tr>`).join('')}</tbody></table></div><p class="note">Pesos en crudo o seco, como en la pauta. Las verduras son una cantidad orientativa.</p>`:'<p class="empty">Esta semana no tiene comidas pautadas. Monta los días en la pestaña Dieta.</p>'}`;
 }
 function render(){
   if(!DATA)return;
-  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
-  const v=$('#view');
-  v.innerHTML=tab==='semana'?viewSemana():tab==='comidas'?viewComidas():tab==='objetivos'?viewObjetivos():tab==='enviar'?viewEnviar():tab==='seguimiento'?viewSeg():viewCompra();
+  const G={enviar:'compra',objetivos:'seguimiento'};
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(G[tab]||tab)));
+  const c=()=>subSeg('tab',tab,[['compra','Lista'],['enviar','Enviar']]),p=()=>subSeg('tab',tab,[['seguimiento','Peso'],['objetivos','Objetivos']]);
+  $('#view').innerHTML=tab==='semana'?viewSemana():tab==='comidas'?viewComidas():tab==='objetivos'?p()+viewObjetivos():tab==='enviar'?c()+viewEnviar():tab==='seguimiento'?p()+viewSeg():c()+viewCompra();
 }
 
 /* ---------- seguimiento de peso y medidas ---------- */
@@ -625,7 +627,7 @@ function viewEnviar(){
     const D=buildDiet(ws);
     const html=D.days.map(d=>`<div class="mom"><h3>${esc(d.name)}</h3>${d.slots.map(s=>`<div class="momslot"><b>${s.slot}</b> · ${esc(s.name)}<ul>${s.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`).join('')}</div>`).join('');
     SENDP['diet'+i]={type:'diet',D};
-    return sendCard('diet'+i,D.title,D.empty?'':dietText(D,sendMacros),html,D.empty,'Esta semana no tiene comidas pautadas. Monta los días en la pestaña Semana.');
+    return sendCard('diet'+i,D.title,D.empty?'':dietText(D,sendMacros),html,D.empty,'Esta semana no tiene comidas pautadas. Monta los días en la pestaña Dieta.');
   });
   const P=buildShop(wss);
   const shtml=P.groups.map(g=>`<div class="mom"><h3>${esc(g.cat)}</h3><ul>${g.rows.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`).join('');
@@ -635,7 +637,7 @@ function viewEnviar(){
     <span class="note">Desde la semana del ${dm(weekStart)}</span><span class="spacer"></span>
     <label class="note"><input type="checkbox" id="smacros" ${sendMacros?'checked':''}> Incluir kcal y macros de cada día</label></div>
   <div class="grid2">${cards.join('')}</div>
-  <p class="note" style="margin-top:12px">El mensaje sale como texto con negritas de WhatsApp, sin tablas, con cada alimento y su cantidad. Para cambiar de semana usa las flechas de la pestaña Semana. Versión 4.</p>`;
+  <p class="note" style="margin-top:12px">El mensaje sale como texto con negritas de WhatsApp, sin tablas, con cada alimento y su cantidad. Para cambiar de semana usa las flechas de la pestaña Dieta. Versión 4.</p>`;
 }
 let pdfLibP=null;
 function loadPdfLib(){
@@ -761,7 +763,10 @@ document.addEventListener('click',e=>{
     case 'close':closeModal();break;
     case 'wprev':weekStart=addDays(weekStart,-7);render();break;
     case 'wnext':weekStart=addDays(weekStart,7);render();break;
-    case 'wnow':weekStart=mondayOf(new Date());render();break;
+    case 'wnow':weekStart=mondayOf(new Date());dSel=(new Date().getDay()+6)%7;render();break;
+    case 'wview':wView=t.dataset.v;render();break;
+    case 'dsel':dSel=+t.dataset.d;render();break;
+    case 'dedit':{dEdit=!dEdit;const y=scrollY;render();if(dEdit)scrollTo(0,y);else scrollTo(0,0);break}
     case 'tipo':w.dias[di].tipo=t.dataset.k;saveWeek(wkKey());render();break;
     case 'add':openPicker(di,sl);break;
     case 'pickmeal':{const id=isNaN(t.dataset.id)?t.dataset.id:Number(t.dataset.id);w.dias[pickCtx.d].slots[pickCtx.s].push({id,x:1});saveWeek(wkKey());closeModal();render();break}
@@ -847,7 +852,7 @@ async function start(){
   if(!S.objetivos)S.objetivos=clone(DATA.objetivos);
   if(!S.peso)S.peso=DATA.peso||80;
   registerCustoms();
-  $('#sub').textContent=`${DATA.comidas.length} comidas · ${Object.keys(DATA.alimentos).length} alimentos · pautas de tu nutricionista de enero a diciembre de 2026`;
+  $('#sub').textContent='';
   render();
   connectDb();
 }
