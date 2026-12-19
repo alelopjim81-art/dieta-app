@@ -50,6 +50,9 @@ h3{font-size:17px;font-weight:700}
 .seg button{flex:1;padding:10px 6px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,30,50,.12)}
 .lines{list-style:none;margin-top:6px}
+.wd{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px;margin-top:12px}.wd b{display:block;font-size:19px}.wd span{font-size:13px;color:var(--muted)}
+.wz{display:grid;grid-template-columns:26px 62px 1fr 48px;gap:8px;align-items:center;margin-top:8px;font-size:14px}.wz small{color:var(--muted)}.wz i{height:8px;border-radius:4px;background:var(--soft)}.wz u{display:block;height:8px;border-radius:4px;background:var(--accent)}.wz b{text-align:right}
+.wt{width:100%;border-collapse:collapse;margin-top:6px;font-size:15px;font-variant-numeric:tabular-nums}.wt th{font-size:12px;color:var(--muted);font-weight:600}.wt th,.wt td{text-align:right;padding:7px 0;border-bottom:1px solid var(--line)}.wt th:first-child,.wt td:first-child{text-align:left}
 .dsec{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:15px;line-height:1.5;overflow-wrap:anywhere}.dsec b{display:block;margin-bottom:4px}
 .lines li{padding:7px 0;border-top:1px solid var(--line);font-size:15px}
 .lines li:first-child{border-top:0}
@@ -187,6 +190,7 @@ async function connect(){
         if(x&&!S.pending[id]&&(!S.logs[id]||(x.data.updated||0)>=(S.logs[id].updated||0)))S.logs[id]=x.data}));
     }else if(r.status!==404)throw fail(r);
     const fe=await readJson('entrenos/sensaciones.json');if(fe&&!S.feelPending)S.feel=fe.data;
+    const re=await readJson('entrenos/reloj.json');if(re)S.reloj=re.data;
     const fo=await readJson('entrenos/forma.json');if(fo)S.forma=fo.data;
     const mk=await readJson('entrenos/marcas.json');if(mk&&!S.marksPending)S.marks=mk.data;
     const ca=await readJson('datos.json');if(ca){CAT=ca.data;S.cat=ca.data}
@@ -496,6 +500,26 @@ function vBlock(s,l,b){
   }
   return `<div class="card"><h3>${esc(b.title)}</h3><ul class="lines">${b.lines.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
 }
+const ritmo=(m,s)=>{const p=Math.round(s/m*1000);return Math.floor(p/60)+':'+String(p%60).padStart(2,'0')};
+function vWatch(s,l){
+  const hoy=iso(new Date()),dia=S.reloj?.dias?.[s.date];
+  if(s.date>hoy&&!dia?.act)return '';
+  let h='<h2>Datos del reloj</h2>';
+  if(!dia?.act)return h+'<div class="card empty">Todavía no hay actividad de este día.</div>';
+  const obj=[...new Set(blocksOf(s,l).filter(b=>b.t==='run'&&!/^(Calentamiento|Vuelta)/.test(b.title)).flatMap(b=>b.rows.map(r=>r.target)).filter(t=>/\d:\d\d.*km/.test(t||'')))];
+  const dato=(v,n)=>v?`<div><b>${esc(v)}</b><span>${esc(n)}</span></div>`:'';
+  const tabla=(t,f,x)=>`<div class="sub" style="margin-top:14px">${t}</div><table class="wt"><tr><th>${x}</th><th>Ritmo /km</th><th>FC</th><th>Máx.</th></tr>${f.map((r,i)=>`<tr><td>${x==='Km'?(r.m<950?(r.m/1000).toFixed(2).replace('.',','):i+1):i+1+' · '+r.m+' m'}</td><td><b>${ritmo(r.m,r.s)}</b></td><td>${r.fc||'–'}</td><td>${r.max||'–'}</td></tr>`).join('')}</table>`;
+  h+=dia.act.map(a=>{
+    const z=(a.zonas||[]).map((x,i)=>({x,i})).filter(o=>o.x>=30),top=Math.max(1,...z.map(o=>o.x)),L=a.limites||[];
+    return `<div class="card"><h3>${esc(a.nombre||a.tipo)}</h3><div class="sub">${esc(a.hora)}${a.m>500?' · '+(a.m/1000).toFixed(2).replace('.',',')+' km':''}</div>
+    <div class="wd">${dato(a.min+"'",'Duración')}${dato(a.fc&&Math.round(a.fc),'FC media')}${dato(a.max,'FC máxima')}${dato(a.hrr&&'−'+a.hrr,'Baja en 1 min')}${dato(a.carga,'Carga')}${a.s&&a.m?dato(ritmo(a.m,a.s),'Ritmo medio'):''}${dato(a.cad,'Cadencia')}${dato(a.kcal,'kcal')}</div>
+    ${z.length?`<div class="sub" style="margin-top:14px">Tiempo en cada zona de pulso</div>${z.map(({x,i})=>`<div class="wz"><span>Z${i+1}</span><small>${i?(L[i-1]+1)+'-'+L[i]:'≤'+L[0]}</small><i><u style="width:${Math.round(x/top*100)}%"></u></i><b>${clock(x)}</b></div>`).join('')}`:''}
+    ${a.series?tabla('Series detectadas por ritmo. La distancia es aproximada.'+(obj.length?' Objetivo: '+esc(obj.join(' · ')):''),a.series,'Serie'):''}
+    ${a.km?(a.series?`<details style="margin-top:12px"><summary class="sub">Ver kilómetro a kilómetro</summary>${tabla('',a.km,'Km')}</details>`:tabla('Kilómetro a kilómetro'+(obj.length?'. Objetivo: '+esc(obj.join(' · ')):''),a.km,'Km')):''}</div>`}).join('');
+  const c=dia.cuerpo;
+  if(c)h+=`<div class="card"><h3>Cómo llegabas</h3><div class="wd">${dato(c.fcr,'FC en reposo')}${dato(c.sueno&&Math.floor(c.sueno/3600)+' h '+Math.round(c.sueno%3600/60)+"'",'Sueño')}${dato(c.hrv,'HRV')}${dato(c.vo2,'VO₂máx')}</div></div>`;
+  return h;
+}
 const vDesc=d=>`<details class="card" open><summary><h3>Descripción del entreno</h3><div class="sub">${esc(d.title)}</div></summary>${d.sec.map(x=>`<div class="dsec"><b>${esc(x.h)}</b>${x.l.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`).join('')}</details>`;
 function vSession(){
   const s=byId(open);if(!s){open=null;return vHoy()}
@@ -513,6 +537,7 @@ function vSession(){
   }
   (s.after||[]).forEach(b=>h+=vBlock(s,l,b));
   h+='<h2>Comidas de ese día</h2>'+mealsCard(s.date);
+  h+=vWatch(s,l);
   h+=`<h2>Cómo ha ido</h2>${finishCard(l)}<button class="btn ghost" data-a="skip" style="margin-top:8px">${l.skipped?'Marcada como no hecha':'No la he hecho'}</button>`;
   return h;
 }
