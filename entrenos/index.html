@@ -50,6 +50,7 @@ h3{font-size:17px;font-weight:700}
 .seg button{flex:1;padding:10px 6px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,30,50,.12)}
 .lines{list-style:none;margin-top:6px}
+.dsec{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:15px;line-height:1.5;overflow-wrap:anywhere}.dsec b{display:block;margin-bottom:4px}
 .lines li{padding:7px 0;border-top:1px solid var(--line);font-size:15px}
 .lines li:first-child{border-top:0}
 .run{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
@@ -495,6 +496,7 @@ function vBlock(s,l,b){
   }
   return `<div class="card"><h3>${esc(b.title)}</h3><ul class="lines">${b.lines.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
 }
+const vDesc=d=>`<details class="card" open><summary><h3>Descripción del entreno</h3><div class="sub">${esc(d.title)}</div></summary>${d.sec.map(x=>`<div class="dsec"><b>${esc(x.h)}</b>${x.l.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`).join('')}</details>`;
 function vSession(){
   const s=byId(open);if(!s){open=null;return vHoy()}
   const l=logOf(s.id);
@@ -502,6 +504,7 @@ function vSession(){
   <h1 style="font-size:23px">${esc(s.title)}</h1><div style="margin:8px 0 14px">${s.key?'<span class="tag key">CLAVE</span>':''}<span class="tag">${DW[pd(s.date).getDay()]} ${short(s.date)}</span><span class="tag">${esc(s.kind)}</span>${statusTag(s)}</div>`;
   h+=`<button class="btn" data-a="gym" style="margin-bottom:12px">▶ Modo entreno</button>`;
   if(s.note)h+=`<div class="card sub">${esc(s.note)}</div>`;
+  if(s.desc)h+=vDesc(s.desc)+'<h2>Para registrar</h2>';
   (s.blocks||[]).forEach(b=>h+=vBlock(s,l,b));
   if(s.choices){
     h+=`<h2>${esc(s.pick||'Elige')}</h2><div class="seg">${s.choices.map(c=>`<button data-a="choice" data-v="${esc(c.id)}" aria-pressed="${l.choice===c.id}">${esc(c.label)}</button>`).join('')}</div>`;
