@@ -132,7 +132,7 @@ const short=s=>{const d=pd(s);return d.getDate()+' '+MO[d.getMonth()]};
 const today=()=>iso(new Date());
 
 let S={plan:{sessions:[],weeks:{}},logs:{},pending:{},hist:[],food:{},custom:{}};
-let CAT=null, sel=null, month=null, bKind='Todos', bQ='', bN=40;
+let CAT=null, sel=null, month=null, bKind='Todos', bQ='', bN=40, bTab='prog';
 try{Object.assign(S,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){}
 const save=()=>localStorage.setItem(LS,JSON.stringify(S));
 CAT=S.cat||null;S.marks??={};
@@ -195,6 +195,7 @@ async function connect(){
     const mk=await readJson('entrenos/marcas.json');if(mk&&!S.marksPending)S.marks=mk.data;
     const ca=await readJson('datos.json');if(ca){CAT=ca.data;S.cat=ca.data}
     const pg=await readJson('entrenos/programas.json');if(pg)S.progs=pg.data;
+    const vd=await readJson('entrenos/videos.json');if(vd)S.videos=vd.data;
     const hi=await readJson('entrenos/historial.json');if(hi)S.hist=hi.data;
     const dir=async(col,into)=>{const r=await api('/contents/'+col);if(r.status===404)return;if(!r.ok)throw fail(r);
       await Promise.all((await r.json()).filter(f=>f.name.endsWith('.json')).map(async f=>{const x=await readJson(col+'/'+f.name);if(x)into[f.name.slice(0,-5)]=x.data}))};
@@ -285,8 +286,14 @@ function progBody(p){
 }
 // el detalle se pinta al abrir la tarjeta
 document.addEventListener('toggle',e=>{const d=e.target;if(d.open&&d.dataset.p&&!d.dataset.done){d.dataset.done=1;d.insertAdjacentHTML('beforeend',progBody(S.progs[+d.dataset.p]))}},true);
+function vVideos(){
+  if(!(S.videos||[]).length)return '<div class="card empty">Sin vídeos todavía. Conecta y actualiza.</div>';
+  return S.videos.map(g=>`<h2>${esc(g.g)}</h2><div class="card">${g.note?`<div class="sub" style="margin-bottom:6px">${esc(g.note)}</div>`:''}<ul class="lines">${g.v.map(v=>`<li><a class="row" href="https://youtu.be/${encodeURIComponent(v.id)}" target="_blank" rel="noopener"><span class="grow">${esc(v.n)}${v.en?' <span class="sub">(en inglés)</span>':''}</span><span>▶</span></a></li>`).join('')}</ul></div>`).join('');
+}
 function vBank(){
-  return header('Banco','Tus programaciones de entreno')+`<input type="search" id="bq" placeholder="Buscar: front squat, 300 m, trineo…" value="${esc(bQ)}" aria-label="Buscar"><div class="chips">${['Todos','Fuerza','Carrera','Hyrox','WOD','Test','Otros'].map(k=>`<button data-a="kind" data-v="${k}" aria-pressed="${bKind===k}">${k}</button>`).join('')}</div><div id="blist">${bankList()}</div>`;
+  const top=header('Banco',bTab==='vid'?'Cómo se hace cada ejercicio':'Tus programaciones de entreno')+seg('btab',bTab,[['prog','Programaciones'],['vid','Vídeos']]);
+  if(bTab==='vid')return top+vVideos();
+  return top+`<input type="search" id="bq" placeholder="Buscar: front squat, 300 m, trineo…" value="${esc(bQ)}" aria-label="Buscar"><div class="chips">${['Todos','Fuerza','Carrera','Hyrox','WOD','Test','Otros'].map(k=>`<button data-a="kind" data-v="${k}" aria-pressed="${bKind===k}">${k}</button>`).join('')}</div><div id="blist">${bankList()}</div>`;
 }
 /* ---------- modo entreno ---------- */
 const kgNum=v=>parseFloat(String(v??'').replace(',','.'))||0;
@@ -624,6 +631,7 @@ document.addEventListener('click',e=>{
   else if(a==='ghpull'){tab=prev;render();connect()}
   else if(a==='day'){sel=v;const y=scrollY;render();scrollTo(0,y)}
   else if(a==='month'){const [y,m]=month.split('-').map(Number);month=iso(new Date(y,m-1+(+v),1)).slice(0,7);sel=month===today().slice(0,7)?today():month+'-01';render()}
+  else if(a==='btab'){bTab=v;render();scrollTo(0,0)}
   else if(a==='kind'){bKind=v;bN=40;render()}
   else if(a==='more'){bN+=40;$('#blist').innerHTML=bankList()}
   else if(a==='set'){let done=false,kg=0;const ex=t.dataset.ex;
