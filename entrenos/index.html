@@ -207,6 +207,8 @@ main>.card:not(.k):not(.card+.card):not(:has(+.card)){grid-column:1/-1}
 @media (prefers-reduced-motion:reduce){.enter .bar,.enter .ln,.enter .ring .v{animation:none}}
 nav a{flex:1;padding:10px 0 12px;font-size:11px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none}
 @media (min-width:900px){nav a{flex:none;width:44px;height:44px;padding:0;justify-content:center;border-radius:99px;font-size:0;position:relative}nav a:hover::after{content:attr(data-t);position:absolute;left:54px;background:#fff;color:#161616;text-shadow:none;font-size:12px;border-radius:99px;padding:5px 10px}}
+details input[type=date],details select{width:100%;margin:6px 0 8px;min-height:44px;font:inherit;font-size:16px;color:#fff;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+select option,select optgroup{color:#161616}
 </style>
 </head>
 <body>
@@ -266,6 +268,7 @@ function flush(){
       if(S.logs[id].updated===sent){delete S.pending[id];save()}
     }
     if(S.feelPending){const sent=S.feelPending;await writeJson('entrenos/sensaciones.json',S.feel);if(S.feelPending===sent){delete S.feelPending;save()}}
+    if(S.movesPending){const sent=S.movesPending;await writeJson('entrenos/cambios.json',S.moves||{});if(S.movesPending===sent){delete S.movesPending;save()}}
     if(S.marksPending){const sent=S.marksPending;await writeJson('entrenos/marcas.json',S.marks);if(S.marksPending===sent){delete S.marksPending;save()}}
     setSync('on');
   }).catch(e=>setSync('err',e.message));
@@ -285,6 +288,7 @@ async function connect(){
         if(x&&!S.pending[id]&&(!S.logs[id]||(x.data.updated||0)>=(S.logs[id].updated||0)))S.logs[id]=x.data}));
     }else if(r.status!==404)throw fail(r);
     const fe=await readJson('entrenos/sensaciones.json');if(fe&&!S.feelPending)S.feel=fe.data;
+    const mv=await readJson('entrenos/cambios.json');if(mv&&!S.movesPending)S.moves=mv.data;
     const re=await readJson('entrenos/reloj.json');if(re)S.reloj=re.data;
     const fo=await readJson('entrenos/forma.json');if(fo)S.forma=fo.data;
     const mk=await readJson('entrenos/marcas.json');if(mk&&!S.marksPending)S.marks=mk.data;
@@ -305,8 +309,37 @@ function setSync(st,msg){sync=[st,msg||''];const e=$('.sync');if(e){e.className=
 const syncText=()=>sync[0]==='on'?'Sincronizado':sync[0]==='wait'?'Conectando…':sync[0]==='err'?'Pendiente: '+sync[1]:'Sin conectar';
 
 /* ---------- registros ---------- */
-const sessions=()=>[...S.plan.sessions].sort((a,b)=>a.date.localeCompare(b.date));
-const byId=id=>S.plan.sessions.find(s=>s.id===id);
+// cambios del usuario (mover, sustituir) aplicados encima del plan, que no se toca
+function eff(s){
+  const c=S.moves?.[s.id];if(!c)return s;const o={...s};
+  if(c.rep)Object.assign(o,{title:c.rep.title,kind:c.rep.kind,desc:c.rep.desc,blocks:[],choices:null,after:[],note:'Sustituida. En el plan era: '+s.title});
+  if(c.date&&c.date!==s.date)o.date=c.date;
+  return o;
+}
+const sessions=()=>S.plan.sessions.map(eff).sort((a,b)=>a.date.localeCompare(b.date));
+const byId=id=>{const s=S.plan.sessions.find(s=>s.id===id);return s&&eff(s)};
+function change(id,fn){
+  S.moves??={};const c={...S.moves[id]};fn(c);
+  const base=S.plan.sessions.find(s=>s.id===id);if(c.date===base.date)delete c.date;
+  if(c.date||c.rep)S.moves[id]=c;else delete S.moves[id];
+  S.movesPending=Date.now();save();
+  if(S.logs[id])touch(id,()=>{});
+}
+function changeCard(s){
+  const near=sessions().filter(x=>x.id!==s.id&&Math.abs(pd(x.date)-pd(s.date))<=14*864e5);
+  const kinds=[...new Set((S.progs||[]).map(p=>p.kind))];
+  return `<details class="card"><summary><h3>Cambiar esta sesión</h3><div class="sub">Mover, intercambiar o sustituir</div></summary>
+  <div class="sub" style="margin-top:14px">Pasar a otro día</div><input type="date" id="mv-date" value="${s.date}" aria-label="Nueva fecha"><button class="btn ghost" data-a="mv">Mover</button>
+  ${near.length?`<div class="sub" style="margin-top:14px">Intercambiar el día con</div><select id="mv-swap" aria-label="Sesión a intercambiar">${near.map(x=>`<option value="${esc(x.id)}">${DW[pd(x.date).getDay()]} ${short(x.date)} · ${esc(x.title)}</option>`).join('')}</select><button class="btn ghost" data-a="swap">Intercambiar</button>`:''}
+  ${kinds.length?`<div class="sub" style="margin-top:14px">Sustituir por una del banco</div><select id="mv-prog" aria-label="Programación del banco">${kinds.map(k=>`<optgroup label="${esc(k)}">${S.progs.map((p,i)=>p.kind===k?`<option value="${i}">${esc(p.title)}</option>`:'').join('')}</optgroup>`).join('')}</select><button class="btn ghost" data-a="repl">Sustituir</button>`:''}
+  ${S.moves?.[s.id]?'<button class="btn ghost" data-a="undo" style="margin-top:14px">Volver a lo del plan</button>':''}</details>`;
+}
+const watchActs=date=>S.reloj?.dias?.[date]?.act;
+function watchSummary(s){
+  const a=watchActs(s.date);
+  if(!a)return s.date<=today()?'<div class="card sub">Del reloj todavía no ha llegado nada de este día. Se actualiza cada dos horas.</div>':'';
+  return `<div class="card"><h3>Del reloj</h3><ul class="lines">${a.map(x=>`<li><b>${esc(x.nombre||x.tipo)}</b><br><span class="sub">${[x.hora,x.min+"'",x.m>500&&(x.m/1000).toFixed(2).replace('.',',')+' km',x.s&&x.m&&ritmo(x.m,x.s)+' /km',x.fc&&Math.round(x.fc)+' ppm de media',x.carga&&'carga '+x.carga].filter(Boolean).map(esc).join(' · ')}</span></li>`).join('')}</ul><button class="btn ghost" data-a="stab" data-v="reloj">Ver detalle</button></div>`;
+}
 const logOf=id=>S.logs[id]||{id,sets:{},splits:{}};
 let timer;
 function touch(id,fn){
@@ -607,6 +640,7 @@ function statusTag(s){
   const l=S.logs[s.id];
   if(l&&l.done)return '<span class="tag done">Hecho</span>';
   if(l&&l.skipped)return '<span class="tag late">No hecho</span>';
+  if(watchActs(s.date))return '<span class="tag">Con datos del reloj</span>';
   if(s.date<today())return '<span class="tag late">Sin registrar</span>';
   return '';
 }
@@ -678,7 +712,7 @@ function vWatch(s,l){
     ${a.series?tabla('Series detectadas por ritmo. La distancia es aproximada.'+(obj.length?' Objetivo: '+esc(obj.join(' · ')):''),a.series,'Serie'):''}
     ${a.km?(a.series?`<details style="margin-top:12px"><summary class="sub">Ver kilómetro a kilómetro</summary>${tabla('',a.km,'Km')}</details>`:tabla('Kilómetro a kilómetro'+(obj.length?'. Objetivo: '+esc(obj.join(' · ')):''),a.km,'Km')):''}</div>`}).join('');
   const c=dia.cuerpo;
-  if(c)h+=`<div class="card"><h3>Cómo llegabas</h3><div class="wd">${dato(c.fcr,'FC en reposo')}${dato(c.sueno&&Math.floor(c.sueno/3600)+' h '+Math.round(c.sueno%3600/60)+"'",'Sueño')}${dato(c.hrv,'HRV')}${dato(c.vo2,'VO₂máx')}</div></div>`;
+  if(c)h+=`<div class="card"><h3>Cómo llegabas</h3><div class="wd">${dato(c.fcr,'FC en reposo')}${dato(c.sueno&&Math.floor(c.sueno/3600)+' h '+Math.round(c.sueno%3600/60)+"'",'Sueño')}${dato(c.vo2,'VO₂máx')}</div></div>`;
   return h;
 }
 const vDesc=d=>`<details class="card" open><summary><h3>Descripción del entreno</h3><div class="sub">${esc(d.title)}</div></summary>${d.sec.map(x=>`<div class="dsec"><b>${esc(x.h)}</b>${x.l.map(t=>`<div>${esc(t)}</div>`).join('')}</div>`).join('')}</details>`;
@@ -695,8 +729,9 @@ function vSession(){
     h+=s.desc?vDesc(s.desc):sumBlocks(s,l,s.blocks||[]);
     if(s.choices)h+=`<h2>Opciones</h2>`+s.choices.map(c=>`<details class="card"><summary><h3>${esc(c.label)}</h3>${c.when?`<div class="sub">${esc(c.when)}</div>`:''}</summary>${sumBlocks(s,l,c.blocks)}</details>`).join('');
     if(!s.desc)h+=sumBlocks(s,l,s.after||[]);
-    return h+`<button class="btn" data-a="gym">▶ Empezar paso a paso</button><button class="btn ghost" data-a="pdf" style="margin-top:8px">Compartir en PDF</button>`;
+    return h+`<button class="btn" data-a="gym">▶ Empezar paso a paso</button><button class="btn ghost" data-a="pdf" style="margin-top:8px">Compartir en PDF</button>`+changeCard(s);
   }
+  h+=watchSummary(s);
   (s.blocks||[]).forEach(b=>h+=vBlock(s,l,b));
   if(s.choices){
     h+=`<h2>${esc(s.pick||'Elige')}</h2><div class="seg">${s.choices.map(c=>`<button data-a="choice" data-v="${esc(c.id)}" aria-pressed="${l.choice===c.id}">${esc(c.label)}</button>`).join('')}</div>`;
@@ -811,7 +846,7 @@ function vSalud(){
   if(no.length)h+=kard('Nota del sueño','sobre 100','',ring(last(no).nota,`${short(last(no).d)}: ${Math.round(last(no).nota)} de 100`),'',`${SRC} · ${short(last(no).d)}`);
   if(pa.length)h+=kard('Pasos',`Media ${mil(media(pa.map(x=>x.pasos)))}`,'',`<span data-n="${last(pa).pasos}">${mil(last(pa).pasos)}</span>`,bars(pa.map(x=>x.pasos),pa.map(x=>`${short(x.d)}: ${mil(x.pasos)} pasos`)),`${SRC} · ${short(last(pa).d)}`);
   if(vo.length)h+=kard('VO₂ máx','estimado','',cifra(last(vo).vo2,1),spark(vo.map(x=>x.vo2),vo.map(x=>`${short(x.d)}: ${x.vo2.toFixed(1)}`)),`${SRC} · ${short(last(vo).d)}`,'w2');
-  const viejos=[['hrv','la variabilidad del pulso'],['peso','el peso']].map(([k,n])=>{const x=last(serie(k,1));return x&&pd(today())-pd(x.d)>10*864e5?`${n} desde el ${short(x.d)}`:''}).filter(Boolean);
+  const viejos=[['peso','el peso']].map(([k,n])=>{const x=last(serie(k,1));return x&&pd(today())-pd(x.d)>10*864e5?`${n} desde el ${short(x.d)}`:''}).filter(Boolean);
   return h+`${viejos.length?`<p class="sub">No llegan datos de ${viejos.join(' ni de ')}. Revisa que tu reloj o báscula sincronicen con Intervals.</p>`:''}<p class="sub">Datos del ${short(d.at)}.</p>`;
 }
 /* ---------- línea de tiempo hasta las competiciones ---------- */
@@ -889,6 +924,12 @@ document.addEventListener('click',e=>{
   else if(a==='treset'){run=null;render()}
   else if(a==='pdf')sharePdf([byId(open)],`entreno-${byId(open).date}.pdf`);
   else if(a==='pdfweek'){const m=monday(today());sharePdf(sessions().filter(x=>monday(x.date)===m),`semana-${m}.pdf`)}
+  else if(a==='mv'){const d=$('#mv-date').value;if(!d)return;const busy=sessions().some(x=>x.id!==open&&x.date===d);change(open,c=>c.date=d);render();flush();toast(busy?'Movida. Ojo: ese día ya tenía otra sesión':'Sesión movida al '+short(d))}
+  else if(a==='swap'){const o=byId($('#mv-swap').value),me=byId(open);change(open,c=>c.date=o.date);change(o.id,c=>c.date=me.date);render();flush();toast('Días intercambiados')}
+  else if(a==='repl'){const p=S.progs[+$('#mv-prog').value];const lines=t=>String(t||'').split('\n').filter(x=>x.trim());
+    const sec=[{h:'Calentamiento',l:lines(p.warm)},...p.blocks.map(b=>({h:b.n||'',l:lines(b.t)})),{h:'Vuelta a la calma',l:lines(p.cool)}].filter(x=>x.l.length);
+    const key=byId(open).key;change(open,c=>c.rep={title:p.title,kind:p.kind,desc:{title:p.title,sec}});render();scrollTo(0,0);flush();toast(key?'Sustituida. Ojo: era una sesión clave':'Sesión sustituida')}
+  else if(a==='undo'){change(open,c=>{delete c.date;delete c.rep});render();flush();toast('Vuelve a estar como en el plan')}
   else if(a==='choice')keep(l=>{l.choice=v});
   else if(a==='rpe')keep(l=>{l.rpe=+v});
   else if(a==='done'){keep(l=>{l.done=!l.done;if(l.done)l.skipped=false});flush()}

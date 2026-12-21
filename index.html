@@ -343,7 +343,11 @@ async function pull(db,upload){
     await Promise.all(ups);
   }
   const pl=await db.doc('entrenos/plan').get();
-  if(pl.exists&&JSON.stringify(S.plan)!==JSON.stringify(pl.data())){S.plan=clone(pl.data());ch=true}
+  if(pl.exists){
+    const plan=clone(pl.data()),mv=await db.doc('entrenos/cambios').get(),m=mv.exists?mv.data():{};
+    (plan.sessions||[]).forEach(x=>{const c=m[x.id];if(!c)return;if(c.date)x.date=c.date;if(c.rep){x.title=c.rep.title;x.kind=c.rep.kind}});
+    if(JSON.stringify(S.plan)!==JSON.stringify(plan)){S.plan=plan;ch=true}
+  }
   registerCustoms();saveLocal();return ch;
 }
 async function connectDb(){
