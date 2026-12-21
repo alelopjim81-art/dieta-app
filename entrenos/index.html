@@ -208,7 +208,8 @@ main>.card:not(.k):not(.card+.card):not(:has(+.card)){grid-column:1/-1}
 nav a{flex:1;padding:10px 0 12px;font-size:11px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none}
 @media (min-width:900px){nav a{flex:none;width:44px;height:44px;padding:0;justify-content:center;border-radius:99px;font-size:0;position:relative}nav a:hover::after{content:attr(data-t);position:absolute;left:54px;background:#fff;color:#161616;text-shadow:none;font-size:12px;border-radius:99px;padding:5px 10px}}
 details input[type=date],details select{width:100%;margin:6px 0 8px;min-height:44px;font:inherit;font-size:16px;color:#fff;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
-select option,select optgroup{color:#161616}
+select option,select optgroup{color:#fff;background:#1b212c}
+.calact{display:flex;gap:8px;margin:-4px 0 14px}.calact .btn{margin:0;flex:1;font-size:13px;padding:9px 6px}.movebar{border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -328,7 +329,7 @@ function change(id,fn){
 function changeCard(s){
   const near=sessions().filter(x=>x.id!==s.id&&Math.abs(pd(x.date)-pd(s.date))<=14*864e5);
   const kinds=[...new Set((S.progs||[]).map(p=>p.kind))];
-  return `<details class="card"><summary><h3>✎ Editar sesión</h3><div class="sub">Mover, intercambiar o sustituir</div></summary>
+  return `<details class="card" id="chg"><summary><h3>✎ Editar sesión</h3><div class="sub">Mover, intercambiar o sustituir</div></summary>
   <div class="sub" style="margin-top:14px">Pasar a otro día</div><input type="date" id="mv-date" value="${s.date}" aria-label="Nueva fecha"><button class="btn ghost" data-a="mv">Mover</button>
   ${near.length?`<div class="sub" style="margin-top:14px">Intercambiar el día con</div><select id="mv-swap" aria-label="Sesión a intercambiar">${near.map(x=>`<option value="${esc(x.id)}">${DW[pd(x.date).getDay()]} ${short(x.date)} · ${esc(x.title)}</option>`).join('')}</select><button class="btn ghost" data-a="swap">Intercambiar</button>`:''}
   ${kinds.length?`<div class="sub" style="margin-top:14px">Sustituir por una del banco</div><select id="mv-prog" aria-label="Programación del banco">${kinds.map(k=>`<optgroup label="${esc(k)}">${S.progs.map((p,i)=>p.kind===k?`<option value="${i}">${esc(p.title)}</option>`:'').join('')}</optgroup>`).join('')}</select><button class="btn ghost" data-a="repl">Sustituir</button>`:''}
@@ -383,6 +384,19 @@ function histCard(h,open_){
   return `<details class="card"${open_?' open':''}><summary><h3>${esc(h.title)}</h3><div style="margin-top:4px"><span class="tag">${short(h.date)} ${h.date.slice(0,4)}</span><span class="tag">${esc(h.kind)}</span>${h.rpe?`<span class="tag">RPE ${esc(num(h.rpe))}</span>`:''}<span class="sub">${esc(h.src)}</span></div></summary>${body||'<div class="sub" style="margin-top:6px">Sin detalle.</div>'}</details>`;
 }
 const seg=(a,cur,o)=>`<div class="seg">${o.map(([k,n])=>`<button data-a="${a}" data-v="${k}" aria-pressed="${cur===k}">${n}</button>`).join('')}</div>`;
+let moving=null,target=null;
+function calRow(x){
+  return sessionRow(x)+`<div class="calact"><button class="btn ghost" data-a="cmove" data-id="${esc(x.id)}">⇄ Mover</button><button class="btn ghost" data-a="cedit" data-id="${esc(x.id)}">✎ Sustituir</button>${S.moves?.[x.id]?`<button class="btn ghost" data-a="cundo" data-id="${esc(x.id)}">↺ Como el plan</button>`:''}</div>`;
+}
+function moveBar(){
+  const m=moving&&byId(moving);if(!m)return '';
+  const there=target?sessions().filter(x=>x.date===target&&x.id!==moving):[];
+  return `<div class="card movebar"><h3>${target?short(target)+' ya tiene sesión':'Toca el día nuevo en el calendario'}</h3><div class="sub">Moviendo: ${esc(m.title)} (${DW[pd(m.date).getDay()]} ${short(m.date)})</div>${target?`${there.length===1?`<button class="btn" data-a="cswap" data-id="${esc(there[0].id)}">Intercambiar con «${esc(there[0].title)}»</button>`:''}<button class="btn ghost" data-a="cboth">Dejar las dos el ${short(target)}</button>`:''}<button class="btn ghost" data-a="ccancel">Cancelar</button></div>`;
+}
+function moveTo(date){
+  const id=moving;moving=target=null;sel=date;month=date.slice(0,7);
+  change(id,c=>c.date=date);render();flush();toast('Sesión movida al '+short(date));
+}
 function vCal(){
   sel??=today();month??=sel.slice(0,7);
   const [y,m]=month.split('-').map(Number),first=new Date(y,m-1,1),n=new Date(y,m,0).getDate(),ss=sessions();
@@ -398,11 +412,11 @@ function vCal(){
   const mm=ss.filter(x=>x.date.startsWith(month)),nx=(S.plan.events||[]).find(e=>e.d>=today());
   const cab=top+hero(`${mm.length} sesiones este mes.`,nx?`${Math.round((pd(nx.d)-pd(today()))/864e5)} días para competir.`:'',[`${mm.filter(x=>x.key).length} claves`,`${mm.filter(x=>S.logs[x.id]?.done).length} hechas`,nx&&esc(nx.n)]);
   if(cTab==='comp')return cab+(timeline()||'<div class="card empty">Sin competiciones.</div>');
-  return cab+`<div class="card"><div class="row" style="margin-bottom:8px"><button class="back" data-a="month" data-v="-1">‹</button><h3 class="grow" style="text-align:center">${MONTHS[m-1]} ${y}</h3><button class="back" data-a="month" data-v="1">›</button></div>
+  return cab+moveBar()+`<div class="card"><div class="row" style="margin-bottom:8px"><button class="back" data-a="month" data-v="-1">‹</button><h3 class="grow" style="text-align:center">${MONTHS[m-1]} ${y}</h3><button class="back" data-a="month" data-v="1">›</button></div>
   <div class="cal">${['L','M','X','J','V','S','D'].map(x=>`<span>${x}</span>`).join('')}${cells}</div>
   <div class="sub" style="margin-top:10px;text-align:center">Azul: planificado · Verde: hecho · Gris: registro pasado</div></div>
   <h2>${DW[pd(sel).getDay()]} ${short(sel)}${w?.title?' · '+esc(w.title):''}</h2>
-  ${day.map(sessionRow).join('')}${past.map(h=>histCard(h)).join('')}${day.length||past.length?'':'<div class="card empty">Sin entrenos este día.</div>'}`;
+  ${day.map(calRow).join('')}${past.map(h=>histCard(h)).join('')}${day.length||past.length?'':'<div class="card empty">Sin entrenos este día.</div>'}`;
 }
 const dayN=p=>{const m=/D[IÍií]A\s*(\d+)/.exec(p.title);return m?+m[1]:999};
 function bankList(){
@@ -891,12 +905,22 @@ let prev='hoy',listY=0;
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v;
   const keep=fn=>{const y=scrollY;touch(open,fn);render();scrollTo(0,y)};
-  if(a==='tab'){tab=v;open=null;render();scrollTo(0,0)}
+  if(a==='tab'){moving=target=null;tab=v;open=null;render();scrollTo(0,0)}
   else if(a==='open'){listY=scrollY;open=t.dataset.id;sTab='plan';render();scrollTo(0,0)}
   else if(a==='back'){if(tab==='gh'){tab=prev;render()}else{open=null;render();scrollTo(0,listY)}}
   else if(a==='gh'){if(tab!=='gh'){prev=tab;tab='gh';render();scrollTo(0,0)}}
   else if(a==='ghsave'){const o=$('#o').value.trim(),r=$('#r').value.trim(),k=$('#k').value.trim();if(o&&r&&k){localStorage.setItem(GHK,JSON.stringify({owner:o,repo:r,token:k}));tab='hoy';open=null;render();connect()}}
   else if(a==='ghpull'){tab=prev;render();connect()}
+  else if(a==='cmove'){moving=t.dataset.id;target=null;render();$('.movebar')?.scrollIntoView({block:'start',behavior:'smooth'})}
+  else if(a==='ccancel'){moving=target=null;const y=scrollY;render();scrollTo(0,y)}
+  else if(a==='cboth')moveTo(target);
+  else if(a==='cswap'){const o=byId(t.dataset.id),me=byId(moving),d=o.date;change(o.id,c=>c.date=me.date);moveTo(d);toast('Días intercambiados')}
+  else if(a==='cundo'){change(t.dataset.id,c=>{delete c.date;delete c.rep});const y=scrollY;render();scrollTo(0,y);flush();toast('Vuelve a estar como en el plan')}
+  else if(a==='cedit'){listY=scrollY;open=t.dataset.id;sTab='plan';render();const d=$('#chg');if(d){d.open=true;d.scrollIntoView({block:'start'})}}
+  else if(a==='day'&&moving){
+    if(v===byId(moving).date){moving=target=null;render()}
+    else if(sessions().some(x=>x.date===v)){target=v;render();$('.movebar').scrollIntoView({block:'start',behavior:'smooth'})}
+    else moveTo(v)}
   else if(a==='day'){sel=v;const y=scrollY;render();scrollTo(0,y)}
   else if(a==='month'){const [y,m]=month.split('-').map(Number);month=iso(new Date(y,m-1+(+v),1)).slice(0,7);sel=month===today().slice(0,7)?today():month+'-01';render()}
   else if(a==='btab'){bTab=v;render();scrollTo(0,0)}
