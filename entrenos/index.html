@@ -444,6 +444,57 @@ function hover(e){
   $('#tip').textContent=`${short(r.d)}: fitness ${n1(r.f)} · fatiga ${n1(r.a)}`;
 }
 document.addEventListener('pointerdown',hover);document.addEventListener('pointermove',hover);
+/* ---------- exportar a PDF ---------- */
+// PDF de solo texto, sin librerías. No lleva la nota personal ni tus registros.
+function pdfLines(s){
+  const o=[['t',s.title],['s',`${DW[pd(s.date).getDay()]} ${short(s.date)} ${s.date.slice(0,4)} · ${s.kind}`]];
+  const block=b=>{
+    if(b.t==='run'){o.push(['h',b.title]);b.rows.forEach(r=>o.push(['p',[r.n,r.what,r.target,r.rest].filter(Boolean).join(' · ')]))}
+    else if(b.t==='lift')o.push(['p',b.name+(b.scheme?': '+b.scheme:'')]);
+    else{o.push(['h',b.title]);b.lines.forEach(x=>o.push(['p',x]))}
+  };
+  if(s.desc){o.push(['s',s.desc.title]);s.desc.sec.forEach(x=>{o.push(['h',x.h]);x.l.forEach(t=>o.push(['p',t]))})}
+  else (s.blocks||[]).forEach(block);
+  (s.choices||[]).forEach(c=>{o.push(['h','Opción: '+c.label]);c.blocks.forEach(block)});
+  if(!s.desc)(s.after||[]).forEach(block);
+  return o;
+}
+function makePdf(list){
+  const W=595,H=842,M=50,ST={t:[17,1,10],s:[10,0,4],h:[12,1,10],p:[11,0,2]};
+  const cx=document.createElement('canvas').getContext('2d');
+  const MAP={'–':'\x96','—':'\x97','’':'\x92','‘':'\x91','“':'\x93','”':'\x94','•':'\x95','…':'\x85','€':'\x80','→':'->','≤':'<=','≥':'>=','−':'-','₂':'2'};
+  const clean=t=>String(t).replace(/[^\x20-\x7e\xa0-\xff]/g,c=>MAP[c]??'');
+  const escP=t=>clean(t).replace(/[\\()]/g,'\\$&');
+  const pages=[];let out='',y=0;
+  const newPage=()=>{if(out)pages.push(out);out='';y=H-M};
+  list.forEach(s=>{
+    newPage();
+    pdfLines(s).forEach(([k,text])=>{
+      const [size,bold,gap]=ST[k];cx.font=`${bold?'bold ':''}${size}px Helvetica, Arial`;
+      const rows=[];let row='';
+      String(text).split(/\s+/).forEach(w=>{const next=row?row+' '+w:w;if(row&&cx.measureText(next).width>W-2*M){rows.push(row);row=w}else row=next});
+      rows.push(row);y-=gap;
+      if(k==='h'&&y<M+50)newPage();
+      rows.forEach(r=>{if(y-size*1.35<M)newPage();y-=size*1.35;out+=`BT /F${bold?2:1} ${size} Tf ${M} ${y.toFixed(1)} Td (${escP(r)}) Tj ET\n`});
+    });
+  });
+  pages.push(out);
+  const obj=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_,i)=>5+i*2+' 0 R').join(' ')}]>>`];
+  ['Helvetica','Helvetica-Bold'].forEach(f=>obj.push(`<</Type/Font/Subtype/Type1/BaseFont/${f}/Encoding/WinAnsiEncoding>>`));
+  pages.forEach((c,i)=>obj.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6+i*2} 0 R>>`,`<</Length ${c.length}>>\nstream\n${c}endstream`));
+  let pdf='%PDF-1.4\n';const at=obj.map((o,i)=>{const n=pdf.length;pdf+=`${i+1} 0 obj\n${o}\nendobj\n`;return n});
+  const x=pdf.length;
+  pdf+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n${at.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${obj.length+1}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+  return Uint8Array.from(pdf,c=>c.charCodeAt(0));
+}
+async function sharePdf(list,name){
+  if(!list.length){toast('No hay sesiones');return}
+  const file=new File([makePdf(list)],name,{type:'application/pdf'});
+  if(navigator.canShare?.({files:[file]})){
+    try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
 /* ---------- vistas ---------- */
 const header=(t,sub)=>`<div class="top"><div><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><button class="sync ${sync[0]}" data-a="gh">${esc(syncText())}</button></div>`;
 function statusTag(s){
@@ -465,7 +516,7 @@ function vHoy(){
   let h=header('Hoy',`${DW[d.getDay()]} ${short(t)}`);
   if(!S.plan.sessions.length)return h+`<div class="card empty">${cfg()?'Todavía no hay plan cargado.':'Conecta tu repositorio privado para ver tus entrenos.'}</div>${cfg()?'':'<button class="btn" data-a="gh">Conectar</button>'}`;
   h+=seg('htab',hTab,[['dia','Entreno'],['sem','Semana'],['yo','Cómo estoy']]);
-  if(hTab==='sem')return h+weekCard()+'<h2>Sesiones de la semana</h2>'+(wk.map(sessionRow).join('')||'<div class="card empty">Sin sesiones esta semana.</div>');
+  if(hTab==='sem')return h+weekCard()+'<h2>Sesiones de la semana</h2>'+(wk.map(sessionRow).join('')||'<div class="card empty">Sin sesiones esta semana.</div>')+(wk.length?'<button class="btn ghost" data-a="pdfweek">Compartir la semana en PDF</button>':'');
   if(hTab==='yo')return h+feelCard();
   h+=now.length?now.map(s=>`<div class="card"><h3 style="font-size:20px">${esc(s.title)}</h3><div style="margin:8px 0 14px">${s.key?'<span class="tag key">CLAVE</span>':''}<span class="tag">${esc(s.kind)}</span>${statusTag(s)}</div><button class="btn" data-a="open" data-id="${esc(s.id)}">${S.logs[s.id]?.done?'Ver registro':'Ver entreno'}</button></div>`).join(''):'<div class="card empty">Hoy no hay sesión del plan.</div>';
   if(next.length)h+='<h2>Siguiente</h2>'+sessionRow(next[0]);
@@ -533,7 +584,7 @@ function vSession(){
     h+=s.desc?vDesc(s.desc):sumBlocks(s,l,s.blocks||[]);
     if(s.choices)h+=`<h2>Opciones</h2>`+s.choices.map(c=>`<details class="card"><summary><h3>${esc(c.label)}</h3>${c.when?`<div class="sub">${esc(c.when)}</div>`:''}</summary>${sumBlocks(s,l,c.blocks)}</details>`).join('');
     if(!s.desc)h+=sumBlocks(s,l,s.after||[]);
-    return h+`<button class="btn" data-a="gym">▶ Empezar paso a paso</button>`;
+    return h+`<button class="btn" data-a="gym">▶ Empezar paso a paso</button><button class="btn ghost" data-a="pdf" style="margin-top:8px">Compartir en PDF</button>`;
   }
   (s.blocks||[]).forEach(b=>h+=vBlock(s,l,b));
   if(s.choices){
@@ -596,6 +647,8 @@ document.addEventListener('click',e=>{
   else if(a==='tgo'){audio?.resume();if(run&&run.t0){run.acc=elapsed();run.t0=0}else{if(run&&phaseAt(Math.floor(elapsed()/1000)).end)run=null;const m=S.timer.mode;if(!run&&(m==='int'&&(!nOf('work')||!nOf('rounds'))||(m==='emom'||m==='amrap')&&!nOf('mins'))){toast('Rellena los tiempos');return}run??={acc:0,laps:[]};run.t0=Date.now();wake(true)}render();drawTimer()}
   else if(a==='tlap'){run.laps.push(elapsed()/1000);render();drawTimer()}
   else if(a==='treset'){run=null;render()}
+  else if(a==='pdf')sharePdf([byId(open)],`entreno-${byId(open).date}.pdf`);
+  else if(a==='pdfweek'){const m=monday(today());sharePdf(sessions().filter(x=>monday(x.date)===m),`semana-${m}.pdf`)}
   else if(a==='choice')keep(l=>{l.choice=v});
   else if(a==='rpe')keep(l=>{l.rpe=+v});
   else if(a==='done'){keep(l=>{l.done=!l.done;if(l.done)l.skipped=false});flush()}
