@@ -205,6 +205,8 @@ main>.card:not(.k):not(.card+.card):not(:has(+.card)){grid-column:1/-1}
 }
 @media (min-width:900px) and (max-width:1150px){main{grid-template-columns:repeat(2,minmax(0,1fr))}main>.card.k{grid-column:span 1}main>.card.k.w2{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){.enter .bar,.enter .ln,.enter .ring .v{animation:none}}
+nav a{flex:1;padding:10px 0 12px;font-size:11px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none}
+@media (min-width:900px){nav a{flex:none;width:44px;height:44px;padding:0;justify-content:center;border-radius:99px;font-size:0;position:relative}nav a:hover::after{content:attr(data-t);position:absolute;left:54px;background:#fff;color:#161616;text-shadow:none;font-size:12px;border-radius:99px;padding:5px 10px}}
 </style>
 </head>
 <body>
@@ -846,7 +848,7 @@ function countUp(root){
 function render(){
   document.body.classList.toggle('gym',(!!gym||tab==='timer')&&tab!=='gh');
   $('#view').innerHTML=tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='bank'?vBank():tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
-  $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso']].map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('');
+  $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso']].map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')+'<a href="../" data-t="Dieta" aria-label="Ir a Dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Dieta</a>';
   paint();animate();if($('#view').classList.contains('enter'))countUp($('#view'));
 }
 let prev='hoy',listY=0;

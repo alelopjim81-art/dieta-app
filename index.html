@@ -2,19 +2,19 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Planificador de dietas</title>
-<meta name="theme-color" content="#f5f6f8">
+<meta name="theme-color" content="#0b1119">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dieta">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Plan: app de salud clara, tarjetas blancas con bordes finos y un solo acento verde azulado. Una columna en móvil, rejilla de días en pantalla ancha. */
 :root{
@@ -161,9 +161,52 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-block}
 @media (max-width:480px){.summary{grid-template-columns:repeat(2,1fr)}nav.tabs{gap:0;justify-content:space-between;overflow-x:auto}nav.tabs button{padding:12px 4px;font-size:13px;flex:1}}
 #printArea{display:none}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block;color:#000}#printArea .mom{break-inside:avoid}#printArea h1{font-size:22px;margin:0 0 4px}details{display:block}}
+/* ---------- estilo Glass, igual que la app de entrenos ---------- */
+:root{--bg:#0b1119;--surface:rgba(20,23,26,.44);--ink:#fff;--muted:rgba(255,255,255,.78);--line:rgba(255,255,255,.18);--soft:rgba(255,255,255,.12);--accent:#6b93ff;--accent-ink:#fff;--over:#ffc069;--ok:#5fe3a1;--display:Manrope,system-ui,sans-serif;--body:Manrope,system-ui,sans-serif;color-scheme:dark}
+body{text-shadow:0 1px 2px rgba(0,0,0,.35);padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+#bg{position:fixed;left:0;right:0;top:0;height:100lvh;z-index:-1;background:linear-gradient(160deg,#27406b,#101a2b 45%,#3a2a3f);background-size:cover;background-position:center}
+#bg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,13,20,.48),rgba(8,13,20,.34) 35%,rgba(8,13,20,.48))}
+header.top{align-items:flex-start}header.top h1{font-size:32px;font-weight:300;letter-spacing:-.03em;text-shadow:0 2px 14px rgba(0,0,0,.65)}
+.status{background:var(--surface);padding:6px 12px}
+.card,.day,.tile,.seg,.pill,.btn,table.t,.status,.dstrip button{-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.card,.day{border-radius:28px}.tile{border-radius:20px}.tile .v{font-weight:300;font-size:30px;letter-spacing:-.03em}
+.facts{margin-top:8px;border-radius:18px}.kcalrow .big{font-weight:300;font-size:40px;letter-spacing:-.04em}
+.dayhead h3{font-weight:600}.seg,.seg button,.btn,.status{border-radius:99px}
+.seg button[aria-pressed="true"],.pill[aria-pressed="true"],.btn.primary,.btn.primary:hover,.dstrip button[aria-pressed=true]{background:#fff;color:#161616;border-color:#fff;text-shadow:none}
+.dstrip button{border-radius:18px}.dstrip [aria-pressed=true] span{color:#161616}.dstrip [aria-pressed=true] i{background:#0003}.dstrip [aria-pressed=true] i.on{background:var(--accent)}
+.btn:hover{background:var(--soft)}.btn.ghost{background:transparent}
+input[type=search],input[type=text],input[type=number],input[type=date],input[type=password],select,textarea{background:rgba(0,0,0,.3);color:#fff;border:1px solid var(--line);border-radius:12px}
+input::placeholder{color:rgba(255,255,255,.65)}
+.modal{background:rgba(18,22,30,.96);border:1px solid var(--line)}
+.toast{color:#161616;text-shadow:none;bottom:calc(88px + env(safe-area-inset-bottom))}
+.empty{color:var(--muted)}
+.hero{font-size:34px;font-weight:300;letter-spacing:-.035em;line-height:1.12;margin:4px 0 8px;text-shadow:0 2px 14px rgba(0,0,0,.65);text-wrap:balance}.hero em{font-style:normal;color:#9bb8ff}
+.heroline{font-size:14px;color:var(--muted);margin-bottom:14px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0;gap:0;z-index:10;border:0;border-top:1px solid var(--line);background:rgba(14,20,30,.72);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);padding-bottom:env(safe-area-inset-bottom);overflow:visible}
+nav.tabs button,nav.tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0 12px;font-size:11px;font-weight:700;color:var(--muted);background:none;border:0;text-decoration:none;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:#fff;border:0}nav.tabs button[aria-selected="true"] svg{stroke:var(--accent)}
+nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.enter>*{animation:up .45s cubic-bezier(.2,.7,.2,1) backwards}.enter>:nth-child(2){animation-delay:50ms}.enter>:nth-child(3){animation-delay:100ms}.enter>:nth-child(4){animation-delay:150ms}.enter>:nth-child(n+5){animation-delay:200ms}
+@keyframes up{from{opacity:0;translate:0 14px}}
+@media (hover:hover){.card,.day{transition:translate .18s}.card:hover{translate:0 -3px}}
+@media (min-width:900px){
+body{padding:0 0 0 64px}.wrap{max-width:1280px;padding:28px 32px}
+nav.tabs{right:auto;top:0;width:64px;flex-direction:column;justify-content:center;align-items:center;gap:8px;border-top:0;border-right:1px solid var(--line);padding:0}
+nav.tabs::before{content:'AL';position:absolute;top:18px;width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px}
+nav.tabs button,nav.tabs a{flex:none;width:44px;height:44px;padding:0;justify-content:center;border-radius:99px;font-size:0;position:relative}
+nav.tabs button[aria-selected="true"]{background:#fff}nav.tabs button[aria-selected="true"] svg{stroke:#161616}
+nav.tabs button:hover::after,nav.tabs a:hover::after{content:attr(data-t);position:absolute;left:54px;background:#fff;color:#161616;text-shadow:none;font-size:12px;border-radius:99px;padding:5px 10px}
+.hero{font-size:48px}
+.days{grid-template-columns:minmax(0,1fr)!important}
+.days .day{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.days .dayhead,.days .facts,.days .dayact{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){.enter>*{animation:none}}
+@media print{body{text-shadow:none;padding:0}}
 </style>
 </head>
 <body>
+<div id="bg" aria-hidden="true"></div>
 <div class="wrap">
   <header class="top">
     <div>
@@ -173,10 +216,11 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-block}
     <button class="status" id="status" data-act="gh" type="button">Solo en este dispositivo</button>
   </header>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones">
-    <button role="tab" data-tab="semana" aria-selected="true">Dieta</button>
-    <button role="tab" data-tab="compra" aria-selected="false">Compra</button>
-    <button role="tab" data-tab="comidas" aria-selected="false">Comidas</button>
-    <button role="tab" data-tab="seguimiento" aria-selected="false">Peso</button>
+    <button role="tab" data-tab="semana" data-t="Dieta" aria-label="Dieta" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/></svg>Dieta</button>
+    <button role="tab" data-tab="compra" data-t="Compra" aria-label="Compra" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6.2M9 20h.01M17 20h.01"/></svg>Compra</button>
+    <button role="tab" data-tab="comidas" data-t="Comidas" aria-label="Comidas" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Comidas</button>
+    <button role="tab" data-tab="seguimiento" data-t="Peso" aria-label="Peso" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8M15 7h5v5"/></svg>Peso</button>
+    <a href="entrenos/" data-t="Entrenos" aria-label="Ir a Entrenos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>Entrenos</a>
   </nav>
   <main id="view"></main>
 </div>
@@ -484,12 +528,45 @@ function viewCompra(){
   return `<div class="bar"><div class="weeknav"><button class="btn small" data-act="wprev" aria-label="Semana anterior">←</button><strong>${dm(weekStart)} – ${dm(addDays(weekStart,6))}</strong><button class="btn small" data-act="wnext" aria-label="Semana siguiente">→</button></div><span class="spacer"></span><button class="btn" data-act="exportshop">Ver como texto</button></div>
   ${list.length?`<div class="scroll"><table class="t"><thead><tr><th>Alimento</th><th>Cantidad</th><th>Unidades</th></tr></thead><tbody>${list.map(x=>`<tr><td>${esc(x.n)}</td><td>${x.g>=1000?f1(x.g/1000)+' kg':fmt(x.g)+' g'}</td><td>${unitTxt(x.k,x.g)}</td></tr>`).join('')}</tbody></table></div><p class="note">Pesos en crudo o seco, como en la pauta. Las verduras son una cantidad orientativa.</p>`:'<p class="empty">Esta semana no tiene comidas pautadas. Monta los días en la pestaña Dieta.</p>'}`;
 }
+/* ---------- fondo y movimiento ---------- */
+// Las fotos están en fotos/ del repositorio privado, nunca en este.
+let photos=[],spots=[],shownTab='';
+async function loadPhotos(){
+  const c=ghCfg();if(!c)return;
+  const base=`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`,o={cache:'no-store',headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'}};
+  const get=async u=>{const r=await fetch(base+u,o);if(!r.ok)throw 0;return r.json()};
+  const bytes=x=>Uint8Array.from(atob(x.replace(/\n/g,'')),ch=>ch.charCodeAt(0));
+  try{
+    const files=(await get('/contents/fotos')).filter(f=>/\.(jpe?g|png|webp)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name));
+    let pos={};try{pos=JSON.parse(new TextDecoder().decode(bytes((await get('/contents/fotos/posiciones.json')).content)))}catch(e){}
+    const store=window.caches?await caches.open('fotos'):null,out=[],at=[];
+    for(const f of files){
+      const key='./foto-'+f.sha;let hit=store&&await store.match(key),blob=hit&&await hit.blob();
+      if(!blob){blob=new Blob([bytes((await get('/git/blobs/'+f.sha)).content)],{type:'image/jpeg'});if(store)await store.put(key,new Response(blob))}
+      out.push(URL.createObjectURL(blob));at.push(pos[f.name]||'50% 40%');
+    }
+    photos=out;spots=at;shownTab='';paint();
+  }catch(e){}
+}
+function paint(){
+  const k={semana:0,compra:1,enviar:1,comidas:2,seguimiento:3,objetivos:3}[tab]??0;
+  if(shownTab!==tab){const v=$('#view');v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter');setTimeout(()=>v.classList.remove('enter'),900)}
+  shownTab=tab;
+  if(photos.length){const n=k%photos.length;$('#bg').style.backgroundImage=`url("${photos[n]}")`;$('#bg').style.backgroundPosition=spots[n]}
+}
+function hero(){
+  if(tab!=='semana')return '';
+  const d=getWeek(wkKey()).dias[dSel],t=dayTotals(d),T=S.objetivos[d.tipo];
+  return `<div class="hero">${DIAS[dSel]}, ${TIPO_NOM[d.tipo].toLowerCase()}. <em>${t.kcal?fmt(t.kcal)+' kcal pautadas.':'Sin pautar.'}</em></div><div class="heroline">Objetivo ${fmt(T.kcal)} kcal / Proteína ${fmt(T.p)} g / Hidratos ${fmt(T.c)} g</div>`;
+}
 function render(){
   if(!DATA)return;
   const G={enviar:'compra',objetivos:'seguimiento'};
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===(G[tab]||tab)));
   const c=()=>subSeg('tab',tab,[['compra','Lista'],['enviar','Enviar']]),p=()=>subSeg('tab',tab,[['seguimiento','Peso'],['objetivos','Objetivos']]);
   $('#view').innerHTML=tab==='semana'?viewSemana():tab==='comidas'?viewComidas():tab==='objetivos'?p()+viewObjetivos():tab==='enviar'?c()+viewEnviar():tab==='seguimiento'?p()+viewSeg():c()+viewCompra();
+  if(tab==='semana'&&wView==='dia')$('#view').insertAdjacentHTML('afterbegin',hero());
+  paint();
 }
 
 /* ---------- seguimiento de peso y medidas ---------- */
@@ -855,6 +932,7 @@ async function start(){
   $('#sub').textContent='';
   render();
   connectDb();
+  loadPhotos();
 }
 start();
 </script>
