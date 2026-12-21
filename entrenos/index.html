@@ -328,7 +328,7 @@ function change(id,fn){
 function changeCard(s){
   const near=sessions().filter(x=>x.id!==s.id&&Math.abs(pd(x.date)-pd(s.date))<=14*864e5);
   const kinds=[...new Set((S.progs||[]).map(p=>p.kind))];
-  return `<details class="card"><summary><h3>Cambiar esta sesión</h3><div class="sub">Mover, intercambiar o sustituir</div></summary>
+  return `<details class="card"><summary><h3>✎ Editar sesión</h3><div class="sub">Mover, intercambiar o sustituir</div></summary>
   <div class="sub" style="margin-top:14px">Pasar a otro día</div><input type="date" id="mv-date" value="${s.date}" aria-label="Nueva fecha"><button class="btn ghost" data-a="mv">Mover</button>
   ${near.length?`<div class="sub" style="margin-top:14px">Intercambiar el día con</div><select id="mv-swap" aria-label="Sesión a intercambiar">${near.map(x=>`<option value="${esc(x.id)}">${DW[pd(x.date).getDay()]} ${short(x.date)} · ${esc(x.title)}</option>`).join('')}</select><button class="btn ghost" data-a="swap">Intercambiar</button>`:''}
   ${kinds.length?`<div class="sub" style="margin-top:14px">Sustituir por una del banco</div><select id="mv-prog" aria-label="Programación del banco">${kinds.map(k=>`<optgroup label="${esc(k)}">${S.progs.map((p,i)=>p.kind===k?`<option value="${i}">${esc(p.title)}</option>`:'').join('')}</optgroup>`).join('')}</select><button class="btn ghost" data-a="repl">Sustituir</button>`:''}
@@ -725,11 +725,12 @@ function vSession(){
   if(sTab==='com')return h+mealsCard(s.date);
   if(sTab==='reloj')return h+(vWatch(s,l)||'<div class="card empty">Los datos del reloj aparecerán aquí después del entreno.</div>');
   if(sTab==='plan'){
+    h+=changeCard(s);
     if(s.note)h+=`<div class="card sub">${esc(s.note)}</div>`;
     h+=s.desc?vDesc(s.desc):sumBlocks(s,l,s.blocks||[]);
     if(s.choices)h+=`<h2>Opciones</h2>`+s.choices.map(c=>`<details class="card"><summary><h3>${esc(c.label)}</h3>${c.when?`<div class="sub">${esc(c.when)}</div>`:''}</summary>${sumBlocks(s,l,c.blocks)}</details>`).join('');
     if(!s.desc)h+=sumBlocks(s,l,s.after||[]);
-    return h+`<button class="btn" data-a="gym">▶ Empezar paso a paso</button><button class="btn ghost" data-a="pdf" style="margin-top:8px">Compartir en PDF</button>`+changeCard(s);
+    return h+`<button class="btn" data-a="gym">▶ Empezar paso a paso</button><button class="btn ghost" data-a="pdf" style="margin-top:8px">Compartir en PDF</button>`;
   }
   h+=watchSummary(s);
   (s.blocks||[]).forEach(b=>h+=vBlock(s,l,b));
