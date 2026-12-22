@@ -76,6 +76,8 @@ input[type=text],input[type=password],textarea{width:100%;border:1px solid var(-
 .splits input{text-align:center;padding:8px 2px;background:var(--soft);border-color:transparent;min-width:0;width:100%}
 .splits-ro span{text-align:center;background:var(--soft);border-radius:8px;padding:6px 2px;font-weight:600;font-variant-numeric:tabular-nums}
 .splits-ro span:empty{background:none}
+.splits .pc{text-align:center;font-weight:700;font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums}
+.splits-ro .pc{background:none;padding:6px 0}
 .rpe{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:8px 0 12px}
 .rpe button{height:38px;border-radius:8px;background:var(--soft);font-weight:700;font-size:14px}
 .rpe button[aria-pressed=true]{background:var(--accent);color:#fff}
@@ -698,12 +700,18 @@ function vProg(){
   h+='<h2>Ejercicios</h2>'+(ex.length?ex.map(x=>`<details class="card"><summary><h3>${esc(x.n)}</h3><div class="sub">Última: ${esc(setsText(x.h[0].sets))}</div></summary><ul class="lines">${x.h.slice(0,4).map(r=>`<li><span class="sub">${short(r.date)}</span><br>${esc(setsText(r.sets))}</li>`).join('')}</ul></details>`).join(''):'<div class="card empty">Cuando marques series, aparecerá aquí su evolución.</div>');
   return h;
 }
+// ritmo por serie = tiempo / distancia; las distancias salen de las filas del bloque ("2×" "1200 m"). Sin ellas no se calcula.
+const pSec=t=>{t=(t||'').trim();const m=/^(\d+):(\d{2})$/.exec(t);return m?+m[1]*60+ +m[2]:/^\d+$/.test(t)?+t:null};
+const pFmt=x=>{x=Math.round(x);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+const paceOf=(t,d)=>{const s=pSec(t);return s&&d?pFmt(s*1000/d)+'/km':''};
+function serDist(b){const out=[];for(const r of b.rows||[]){const n=/(\d+)\s*×/.exec(r.n||''),d=/(\d+(?:[.,]\d+)?)\s*(km|m)\b/i.exec(r.what||'');if(!n||!d)return null;const v=parseFloat(d[1].replace(',','.'))*(d[2].toLowerCase()==='km'?1000:1);for(let k=0;k<+n[1];k++)out.push(v)}return out.length?out:null}
 function vBlock(s,l,b){
   if(b.t==='run'){
     let h=`<div class="card"><h3>${esc(b.title)}</h3>${b.rows.map(r=>`<div class="run"><b>${esc(r.n)}</b><span>${esc(r.what)}</span><span class="pace">${esc(r.target||'')}</span>${r.rest?`<small>${esc(r.rest)}</small>`:''}</div>`).join('')}`;
     const T=b.title,tm=l.splits?.[T]||[],fc=l.splitsFc?.[T]||[],cd=l.splitsCad?.[T]||[];
-    if(b.splits)h+=`<div class="sub" style="margin-top:8px">Tus datos por serie (opcional). Escribe solo los números: 524 se guarda como 5:24</div><div class="splits"><span></span><b>Tiempo</b><b>Pulso</b><b>Cadencia</b>${Array.from({length:b.splits},(_,i)=>`<i>${i+1}</i><input type="text" inputmode="numeric" aria-label="Serie ${i+1}, tiempo en minutos y segundos" placeholder="m:ss" data-split="${esc(T)}" data-i="${i}" value="${esc(tm[i]||'')}"><input type="text" inputmode="numeric" aria-label="Serie ${i+1}, pulso medio" placeholder="ppm" data-sfc="${esc(T)}" data-i="${i}" value="${esc(fc[i]||'')}"><input type="text" inputmode="numeric" aria-label="Serie ${i+1}, cadencia media" placeholder="ppm" data-scad="${esc(T)}" data-i="${i}" value="${esc(cd[i]||'')}">`).join('')}</div>`;
-    else if(tm.some(Boolean)||fc.some(Boolean)||cd.some(Boolean)){const n=Math.max(tm.length,fc.length,cd.length);h+=`<div class="sub" style="margin-top:8px">Tus datos por serie</div><div class="splits splits-ro"><span></span><b>Tiempo</b><b>Pulso</b><b>Cadencia</b>${Array.from({length:n},(_,i)=>(tm[i]||fc[i]||cd[i])?`<i>${i+1}</i><span>${esc(tm[i]||'-')}</span><span>${esc(fc[i]||'-')}</span><span>${esc(cd[i]||'-')}</span>`:'').join('')}</div>`}
+    const D=serDist(b),cols=D?5:4,gs=`style="grid-template-columns:24px repeat(${cols-1},1fr)"`,hd=`<span></span><b>Tiempo</b><b>Pulso</b><b>Cadencia</b>${D?'<b>Ritmo</b>':''}`;
+    if(b.splits)h+=`<div class="sub" style="margin-top:8px">Tus datos por serie (opcional). Escribe solo los números: 524 se guarda como 5:24${D?'. El ritmo sale solo, con la distancia de cada serie':''}</div><div class="splits" ${gs}>${hd}${Array.from({length:b.splits},(_,i)=>`<i>${i+1}</i><input type="text" inputmode="numeric" aria-label="Serie ${i+1}, tiempo en minutos y segundos" placeholder="m:ss" data-split="${esc(T)}" data-i="${i}" data-d="${D?.[i]||''}" value="${esc(tm[i]||'')}"><input type="text" inputmode="numeric" aria-label="Serie ${i+1}, pulso medio" placeholder="ppm" data-sfc="${esc(T)}" data-i="${i}" value="${esc(fc[i]||'')}"><input type="text" inputmode="numeric" aria-label="Serie ${i+1}, cadencia media" placeholder="ppm" data-scad="${esc(T)}" data-i="${i}" value="${esc(cd[i]||'')}">${D?`<span class="pc" data-pc="${i}">${esc(paceOf(tm[i],D[i]))}</span>`:''}`).join('')}</div>`;
+    else if(tm.some(Boolean)||fc.some(Boolean)||cd.some(Boolean)){const n=Math.max(tm.length,fc.length,cd.length);h+=`<div class="sub" style="margin-top:8px">Tus datos por serie</div><div class="splits splits-ro" ${gs}>${hd}${Array.from({length:n},(_,i)=>(tm[i]||fc[i]||cd[i])?`<i>${i+1}</i><span>${esc(tm[i]||'-')}</span><span>${esc(fc[i]||'-')}</span><span>${esc(cd[i]||'-')}</span>${D?`<span class="pc">${esc(paceOf(tm[i],D[i])||'-')}</span>`:''}`:'').join('')}</div>`}
     return h+'</div>';
   }
   if(b.t==='lift'){
@@ -984,6 +992,7 @@ document.addEventListener('input',e=>{
     const d=t.value.replace(/\D/g,'').slice(0,4);
     const v=d.length>2?d.slice(0,-2)+':'+d.slice(-2):d;
     if(t.value!==v)t.value=v;
+    const pc=t.parentElement.querySelector(`[data-pc="${t.dataset.i}"]`);if(pc)pc.textContent=paceOf(v,+t.dataset.d);
     touch(open,l=>{((l.splits??={})[t.dataset.split]??=[])[+t.dataset.i]=v});
   }
   else if(t.dataset.sfc||t.dataset.scad){
