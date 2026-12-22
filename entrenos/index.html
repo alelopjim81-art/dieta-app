@@ -72,6 +72,9 @@ input[type=text],input[type=password],textarea{width:100%;border:1px solid var(-
 .set.ok input{background:var(--ok-soft)}
 .splits{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
 .splits input{text-align:center;padding:8px 2px;background:var(--soft);border-color:transparent}
+.splits-ro{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.splits-ro span{background:var(--soft);border-radius:10px;padding:6px 10px;font-weight:600;font-variant-numeric:tabular-nums}
+.splits-ro i{font-style:normal;font-weight:400;opacity:.55;margin-right:6px}
 .rpe{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:8px 0 12px}
 .rpe button{height:38px;border-radius:8px;background:var(--soft);font-weight:700;font-size:14px}
 .rpe button[aria-pressed=true]{background:var(--accent);color:#fff}
@@ -697,7 +700,8 @@ function vProg(){
 function vBlock(s,l,b){
   if(b.t==='run'){
     let h=`<div class="card"><h3>${esc(b.title)}</h3>${b.rows.map(r=>`<div class="run"><b>${esc(r.n)}</b><span>${esc(r.what)}</span><span class="pace">${esc(r.target||'')}</span>${r.rest?`<small>${esc(r.rest)}</small>`:''}</div>`).join('')}`;
-    if(b.splits)h+=`<div class="sub" style="margin-top:8px">Tus tiempos por serie (opcional)</div><div class="splits">${Array.from({length:b.splits},(_,i)=>`<input type="text" inputmode="numeric" aria-label="Serie ${i+1}" placeholder="${i+1}" data-split="${esc(b.title)}" data-i="${i}" value="${esc(l.splits?.[b.title]?.[i]||'')}">`).join('')}</div>`;
+    if(b.splits)h+=`<div class="sub" style="margin-top:8px">Tus tiempos por serie, en min:seg (escribe solo los números: 524 se guarda como 5:24)</div><div class="splits">${Array.from({length:b.splits},(_,i)=>`<input type="text" inputmode="numeric" aria-label="Serie ${i+1}, minutos y segundos" placeholder="${i+1}" data-split="${esc(b.title)}" data-i="${i}" value="${esc(l.splits?.[b.title]?.[i]||'')}">`).join('')}</div>`;
+    else if((l.splits?.[b.title]||[]).some(Boolean))h+=`<div class="sub" style="margin-top:8px">Tus tiempos por serie</div><div class="splits-ro">${l.splits[b.title].map((x,i)=>x?`<span><i>${i+1}</i>${esc(x)}</span>`:'').join('')}</div>`;
     return h+'</div>';
   }
   if(b.t==='lift'){
@@ -973,7 +977,13 @@ document.addEventListener('input',e=>{
   if(!open||tab==='gh')return;
   if(t.id==='notes')touch(open,l=>{l.notes=t.value});
   else if(t.dataset.ex)touch(open,l=>{const arr=(l.sets[t.dataset.ex]??=[]);const i=+t.dataset.i;(arr[i]??={})[t.dataset.f]=t.value.trim()});
-  else if(t.dataset.split)touch(open,l=>{((l.splits??={})[t.dataset.split]??=[])[+t.dataset.i]=t.value.trim()});
+  else if(t.dataset.split){
+    // el teclado numerico del iPhone no tiene los dos puntos: 524 pasa a 5:24, 1012 a 10:12, 45 se queda en 45
+    const d=t.value.replace(/\D/g,'').slice(0,4);
+    const v=d.length>2?d.slice(0,-2)+':'+d.slice(-2):d;
+    if(t.value!==v)t.value=v;
+    touch(open,l=>{((l.splits??={})[t.dataset.split]??=[])[+t.dataset.i]=v});
+  }
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gym)wake(true);if(!cfg())return;if(document.hidden)flush();else connect()});
 addEventListener('online',()=>connect());
