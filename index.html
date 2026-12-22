@@ -369,11 +369,13 @@ document.addEventListener('visibilitychange',()=>{
 function openGh(){
   const c=ghCfg()||{owner:/\.github\.io$/.test(location.hostname)?location.hostname.split('.')[0]:'',repo:'dieta-datos',token:''};
   openModal('Sincronizar con GitHub',`<p class="note">Si usas el icono de la pantalla de inicio y Safari, cada uno guarda esta conexión por separado: conéctalo en el que vayas a usar.</p><p class="note">Tus semanas y pesos se guardan como archivos en un repositorio <b>privado</b> tuyo. El token se queda solo en este dispositivo.</p>
-    <label class="note">Usuario de GitHub<br><input type="text" id="gh-owner" value="${esc(c.owner)}" autocapitalize="off" autocomplete="off"></label>
+    <form id="ghform" autocomplete="on">
+    <label class="note">Usuario de GitHub<br><input type="text" id="gh-owner" name="username" value="${esc(c.owner)}" autocapitalize="off" autocorrect="off" autocomplete="username"></label>
     <label class="note">Repositorio de datos<br><input type="text" id="gh-repo" value="${esc(c.repo)}" autocapitalize="off" autocomplete="off"></label>
-    <label class="note">Token (acceso solo a ese repositorio)<br><input type="password" id="gh-token" value="${esc(c.token)}" autocomplete="off" style="width:100%"></label>
+    <label class="note">Token (acceso solo a ese repositorio)<br><input type="password" id="gh-token" name="password" value="${esc(c.token)}" autocomplete="current-password" style="width:100%"></label>
+    </form>
     <p class="note" id="gh-err" style="color:var(--over)"></p>`,
-    `<button class="btn primary" data-act="ghsave">Conectar</button>${ghCfg()?'<button class="btn" data-act="ghpull">Actualizar ahora</button><button class="btn danger" data-act="ghoff">Desconectar</button>':''}<a class="btn" href="entrenos/">Abrir la app de entrenos</a><button class="btn" data-act="close">Cerrar</button>`);
+    `<button class="btn primary" type="submit" form="ghform">Conectar</button>${ghCfg()?'<button class="btn" data-act="ghpull">Actualizar ahora</button><button class="btn danger" data-act="ghoff">Desconectar</button>':''}<a class="btn" href="entrenos/">Abrir la app de entrenos</a><button class="btn" data-act="close">Cerrar</button>`);
 }
 
 /* ---------- comidas y macros ---------- */
@@ -832,6 +834,12 @@ function weekText(){
 function shopText(){return `Compra ${dm(weekStart)} – ${dm(addDays(weekStart,6))}\n\n`+shopping(getWeek(wkKey())).map(x=>`${x.n}: ${x.g>=1000?f1(x.g/1000)+' kg':fmt(x.g)+' g'} ${unitTxt(x.k,x.g)}`).join('\n')}
 
 /* ---------- eventos ---------- */
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='ghform')return;e.preventDefault();
+  const o=$('#gh-owner').value.trim(),r=$('#gh-repo').value.trim(),k=$('#gh-token').value.trim();
+  if(!o||!r||!k){$('#gh-err').textContent='Rellena los tres campos.';return}
+  localStorage.setItem(GHK,JSON.stringify({owner:o,repo:r,token:k}));closeModal();if(!DATA){location.reload();return}connectDb();
+});
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act],[data-tab]');
   if(!t)return;
@@ -871,7 +879,6 @@ document.addEventListener('click',e=>{
     case 'sprint':printSend(t.dataset.k);break;
     case 'sview':printSend(t.dataset.k,'view');break;
     case 'gh':openGh();break;
-    case 'ghsave':{const o=$('#gh-owner').value.trim(),r=$('#gh-repo').value.trim(),k=$('#gh-token').value.trim();if(!o||!r||!k){$('#gh-err').textContent='Rellena los tres campos.';break}localStorage.setItem(GHK,JSON.stringify({owner:o,repo:r,token:k}));closeModal();if(!DATA){location.reload();break}connectDb();break}
     case 'ghpull':{
       if(!(DB&&dbReady)){closeModal();connectDb();break}
       const g=$('#gh-err');g.textContent='Actualizando…';

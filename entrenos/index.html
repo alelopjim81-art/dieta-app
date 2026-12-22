@@ -764,7 +764,8 @@ function sumBlocks(s,l,bs){
 function vGh(){
   const c=cfg()||{owner:/\.github\.io$/.test(location.hostname)?location.hostname.split('.')[0]:'',repo:'dieta-datos',token:''};
   return `<div class="top"><button class="back" data-a="back">‹ Volver</button></div><h1>Conexión</h1><p class="sub" style="margin:6px 0 14px">Usa el mismo repositorio privado y el mismo token que la app de dietas. El token se queda en este dispositivo.</p>
-  <div class="card"><label>Usuario de GitHub<input type="text" id="o" value="${esc(c.owner)}" autocapitalize="off" autocomplete="off"></label><label>Repositorio de datos<input type="text" id="r" value="${esc(c.repo)}" autocapitalize="off" autocomplete="off"></label><label>Token<input type="password" id="k" value="${esc(c.token)}" autocomplete="off"></label><button class="btn" data-a="ghsave">Conectar</button></div>
+  <form class="card" id="ghform" autocomplete="on"><label>Usuario de GitHub<input type="text" id="o" name="username" value="${esc(c.owner)}" autocapitalize="off" autocorrect="off" autocomplete="username"></label><label>Repositorio de datos<input type="text" id="r" value="${esc(c.repo)}" autocapitalize="off" autocomplete="off"></label><label>Token<input type="password" id="k" name="password" value="${esc(c.token)}" autocomplete="current-password"></label><button class="btn" type="submit">Conectar</button></form>
+  
   ${cfg()?'<button class="btn ghost" data-a="ghpull">Actualizar ahora</button>':''}<h2>Otra app</h2><a class="btn ghost" href="../">Abrir la app de dietas</a>`;
 }
 const ICON={salud:'<path d="M3 12h4l2-6 4 12 2-6h6"/>',hoy:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',cal:'<path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/>',bank:'<path d="M4 4h16v5H4zM5 9v11h14V9M10 13h4"/>',prog:'<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>'};
@@ -902,6 +903,11 @@ function render(){
   paint();animate();if($('#view').classList.contains('enter'))countUp($('#view'));
 }
 let prev='hoy',listY=0;
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='ghform')return;e.preventDefault();
+  const o=$('#o').value.trim(),r=$('#r').value.trim(),k=$('#k').value.trim();
+  if(o&&r&&k){localStorage.setItem(GHK,JSON.stringify({owner:o,repo:r,token:k}));tab='hoy';open=null;render();connect()}
+});
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v;
   const keep=fn=>{const y=scrollY;touch(open,fn);render();scrollTo(0,y)};
@@ -909,7 +915,6 @@ document.addEventListener('click',e=>{
   else if(a==='open'){listY=scrollY;open=t.dataset.id;sTab='plan';render();scrollTo(0,0)}
   else if(a==='back'){if(tab==='gh'){tab=prev;render()}else{open=null;render();scrollTo(0,listY)}}
   else if(a==='gh'){if(tab!=='gh'){prev=tab;tab='gh';render();scrollTo(0,0)}}
-  else if(a==='ghsave'){const o=$('#o').value.trim(),r=$('#r').value.trim(),k=$('#k').value.trim();if(o&&r&&k){localStorage.setItem(GHK,JSON.stringify({owner:o,repo:r,token:k}));tab='hoy';open=null;render();connect()}}
   else if(a==='ghpull'){tab=prev;render();connect()}
   else if(a==='cmove'){moving=t.dataset.id;target=null;render();$('.movebar')?.scrollIntoView({block:'start',behavior:'smooth'})}
   else if(a==='ccancel'){moving=target=null;const y=scrollY;render();scrollTo(0,y)}
