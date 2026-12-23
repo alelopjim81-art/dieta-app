@@ -453,7 +453,10 @@ document.addEventListener('submit',e=>{
       if(!r.ok)throw new Error('ese token no abre '+A.repo);
       const h=await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(HOME())}`,{cache:'no-store',headers:{Authorization:'Bearer '+token}});
       if(h.ok&&A.repo!==HOME())throw new Error('ese token también abre tu repositorio: no lo uses');
-      const cur=await fetch('acceso.json',{cache:'no-store'}),all=cur.ok?await cur.json():{};
+      // se lee de GitHub, no de la web publicada: la web tarda unos minutos y se perdía el acceso anterior
+      const cur=await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/dieta-app/contents/entrenos/acceso.json`,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});
+      if(!cur.ok&&cur.status!==404)throw new Error('no puedo leer los accesos actuales, espera unos minutos');
+      const all=cur.ok?JSON.parse(atob((await cur.json()).content.replace(/\n/g,''))):{};
       const key=await accUser(user),pass=accPassword();
       if(all[key]&&A.user!==user&&!confirm('Ya existe un acceso con ese usuario. ¿Sustituirlo?'))return;
       if(A.user&&A.user!==user)delete all[await accUser(A.user)];
