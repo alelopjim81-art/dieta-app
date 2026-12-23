@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Entrenos</title>
 <meta name="theme-color" content="#0b1119">
@@ -198,7 +200,7 @@ nav button{font-size:11px}
 @media (min-width:900px){
 body{padding-left:64px}
 nav{width:64px;gap:8px;align-items:center}
-nav::before{content:'AL';position:absolute;top:18px;width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px}
+nav::before{content:var(--ini,'AL');position:absolute;top:18px;width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px}
 nav button{width:44px;height:44px;padding:0;justify-content:center;border-radius:99px;position:relative;font-size:0}
 nav button[aria-current=page]{background:#fff}nav button[aria-current=page] svg{stroke:#161616}
 nav button:hover::after{content:attr(data-t);position:absolute;left:54px;background:#fff;color:#161616;text-shadow:none;font-size:12px;border-radius:99px;padding:5px 10px;white-space:nowrap}
@@ -223,6 +225,7 @@ select option,select optgroup{color:#fff;background:#1b212c}
 <main id="view"></main>
 <nav id="nav"></nav>
 <div id="rest" role="timer"></div>
+<script src="acceso.js"></script>
 <script>
 const GHK='planificador-gh', LS='entrenos-v1';
 const $=s=>document.querySelector(s);
@@ -288,6 +291,7 @@ async function connect(){
     const info=await api('');if(!info.ok)throw fail(info);
     if(!(await info.json()).private)throw new Error('el repositorio debe ser privado');
     const p=await readJson('entrenos/plan.json');if(p)S.plan=p.data;
+    const cf=await readJson('entrenos/config.json');S.config=cf?cf.data:null;
     const r=await api('/contents/entrenos/registros');
     if(r.ok){
       const files=(await r.json()).filter(f=>f.name.endsWith('.json'));
@@ -312,6 +316,7 @@ async function connect(){
     if(!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){render();drawTimer()}
   }catch(e){setSync('err',navigator.onLine?e.message:'sin conexión')}
 }
+const ve=k=>S.config?.secciones?.[k]!==false;
 function setSync(st,msg){sync=[st,msg||''];const e=$('.sync');if(e){e.className='sync '+st;e.textContent=syncText()}}
 const syncText=()=>sync[0]==='on'?'Sincronizado':sync[0]==='wait'?'Conectando…':sync[0]==='err'?'Pendiente: '+sync[1]:'Sin conectar';
 
@@ -336,7 +341,7 @@ function changeCard(s){
   const near=sessions().filter(x=>x.id!==s.id&&Math.abs(pd(x.date)-pd(s.date))<=14*864e5);
   const kinds=[...new Set((S.progs||[]).map(p=>p.kind))];
   return `<details class="card" id="chg"><summary><h3>✎ Editar sesión</h3><div class="sub">Mover, intercambiar o sustituir</div></summary>
-  <div class="sub" style="margin-top:14px">Pasar a otro día</div><input type="date" id="mv-date" value="${s.date}" aria-label="Nueva fecha"><button class="btn ghost" data-a="mv">Mover</button>
+  <div class="sub" style="margin-top:14px">Pasar a otro día</div><input type="date" id="mv-date" value="${esc(s.date)}" aria-label="Nueva fecha"><button class="btn ghost" data-a="mv">Mover</button>
   ${near.length?`<div class="sub" style="margin-top:14px">Intercambiar el día con</div><select id="mv-swap" aria-label="Sesión a intercambiar">${near.map(x=>`<option value="${esc(x.id)}">${DW[pd(x.date).getDay()]} ${short(x.date)} · ${esc(x.title)}</option>`).join('')}</select><button class="btn ghost" data-a="swap">Intercambiar</button>`:''}
   ${kinds.length?`<div class="sub" style="margin-top:14px">Sustituir por una del banco</div><select id="mv-prog" aria-label="Programación del banco">${kinds.map(k=>`<optgroup label="${esc(k)}">${S.progs.map((p,i)=>p.kind===k?`<option value="${i}">${esc(p.title)}</option>`:'').join('')}</optgroup>`).join('')}</select><button class="btn ghost" data-a="repl">Sustituir</button>`:''}
   ${S.moves?.[s.id]?'<button class="btn ghost" data-a="undo" style="margin-top:14px">Volver a lo del plan</button>':''}</details>`;
@@ -492,7 +497,7 @@ function vHyrox(){
   const rows=H.segments.map(g=>{const a=S.marks[g.k]||[],last=a[a.length-1];const val=last?last.s*(g.mult||1):g.target;return {g,a,last,val,diff:last?val-g.target:null}});
   const total=rows.reduce((t,r)=>t+r.val,0),real=rows.filter(r=>r.last).length,gap=total-H.goal;
   const worst=rows.filter(r=>r.diff>0).sort((a,b)=>b.diff-a.diff).slice(0,3);
-  return `<div class="card" style="text-align:center"><div class="sub">Tiempo estimado en Madrid</div><div class="big">${hms(total)}</div><div class="sub">Objetivo ${hms(H.goal)} · ${real?(gap>0?'sobran '+hms(gap):'margen '+hms(-gap)):'aún sin marcas tuyas'}</div><div class="sub" style="margin-top:6px">${real} de ${rows.length} con marca tuya. El resto cuenta como si cumplieras el objetivo.</div></div>
+  return `<div class="card" style="text-align:center"><div class="sub">Tiempo estimado en ${esc(S.plan.race?.short||'la carrera')}</div><div class="big">${hms(total)}</div><div class="sub">Objetivo ${hms(H.goal)} · ${real?(gap>0?'sobran '+hms(gap):'margen '+hms(-gap)):'aún sin marcas tuyas'}</div><div class="sub" style="margin-top:6px">${real} de ${rows.length} con marca tuya. El resto cuenta como si cumplieras el objetivo.</div></div>
   ${worst.length?`<h2>Dónde más tiempo se va</h2><div class="card"><ul class="lines">${worst.map(r=>`<li><b>${esc(r.g.n)}</b> · ${hms(r.diff)} sobre el objetivo</li>`).join('')}</ul></div>`:''}
   <details class="card"><summary><h3>Apuntar marcas por estación</h3><div class="sub">Carrera y 8 estaciones</div></summary>${rows.map(r=>`<div class="seg-row"><div><b>${esc(r.g.n)}</b><div class="sub">Objetivo ${hms(r.g.target/(r.g.mult||1))}${r.g.mult?' /km':''}${r.last?` · última ${hms(r.last.s)} (${short(r.last.d)})`:''}${r.a.length>1?` · antes ${hms(r.a[r.a.length-2].s)}`:''}</div></div><input type="text" inputmode="numeric" data-mark="${esc(r.g.k)}" placeholder="m:ss" aria-label="Nueva marca de ${esc(r.g.n)}"></div>`).join('')}<p class="sub" style="margin-top:10px">${esc(H.note||'')} Escribe cada tiempo como m:ss, por ejemplo 4:30.</p></details>`;
 }
@@ -504,6 +509,7 @@ function addMark(k,txt){
 }
 document.addEventListener('change',e=>{if(e.target.dataset.mark)addMark(e.target.dataset.mark,e.target.value)});
 /* ---------- semana y sensaciones ---------- */
+const minRuns=()=>S.plan.minRuns??3;
 function weekStats(mon){
   const end=iso(addD(pd(mon),6)),inW=d=>d>=mon&&d<=end;
   const ss=sessions().filter(s=>inW(s.date)),ok=s=>S.logs[s.id]?.done;
@@ -513,15 +519,15 @@ function weekStats(mon){
 }
 function streak(){
   let n=0,m=iso(addD(pd(monday(today())),-7));
-  for(let i=0;i<60;i++){const w=weekStats(m);if(!w.ss.length||w.runs<3||w.kd<w.keys)break;n++;m=iso(addD(pd(m),-7))}
+  for(let i=0;i<60;i++){const w=weekStats(m);if(!w.ss.length||w.runs<minRuns()||w.kd<w.keys)break;n++;m=iso(addD(pd(m),-7))}
   return n;
 }
 function weekCard(){
   const t=today(),w=weekStats(monday(t)),P=S.plan.program,st=streak();
   let phase='';
-  if(P){const n=Math.floor(Math.round((pd(monday(t))-pd(P.start))/864e5)/7)+1;phase=n<1?`El bloque de ${P.weeks} semanas empieza el ${short(P.start)}`:n<=P.weeks?`Semana ${n} de ${P.weeks} hasta Madrid`:''}
+  if(P){const n=Math.floor(Math.round((pd(monday(t))-pd(P.start))/864e5)/7)+1;phase=n<1?`El bloque de ${P.weeks} semanas empieza el ${short(P.start)}`:n<=P.weeks?`Semana ${n} de ${P.weeks}${S.plan.race?' hasta '+esc(S.plan.race.short):''}`:''}
   const line=(txt,v,max)=>`<li><div class="row"><span class="grow">${txt}</span><span class="tag ${max&&v>=max?'done':''}">${v}/${max}</span></div></li>`;
-  return `<div class="card">${phase?`<div class="sub">${phase}</div>`:''}<ul class="lines">${line('Salidas de carrera (mínimo 3)',w.runs,3)}${w.keys?line('Sesiones clave',w.kd,w.keys):''}${w.ss.length?line('Sesiones del plan',w.done,w.ss.length):''}</ul><div class="sub">${st?`${st} ${st===1?'semana seguida cumpliendo':'semanas seguidas cumpliendo'}`:'La racha cuenta semanas con 3 carreras y todas las claves.'}</div></div>`;
+  return `<div class="card">${phase?`<div class="sub">${phase}</div>`:''}<ul class="lines">${minRuns()?line('Salidas de carrera (mínimo '+minRuns()+')',w.runs,minRuns()):''}${w.keys?line('Sesiones clave',w.kd,w.keys):''}${w.ss.length?line('Sesiones del plan',w.done,w.ss.length):''}</ul><div class="sub">${st?`${st} ${st===1?'semana seguida cumpliendo':'semanas seguidas cumpliendo'}`:(minRuns()?`La racha cuenta semanas con ${minRuns()} carreras y todas las claves.`:'La racha cuenta semanas con todas las claves.')}</div></div>`;
 }
 function feelCard(){
   const f=S.feel[today()]||{};
@@ -674,8 +680,8 @@ function vHoy(){
   const race=S.plan.race,left=race?Math.round((pd(race.date)-pd(t))/864e5):null;
   const d=pd(t);
   let h=header('Hoy',`${DW[d.getDay()]} ${short(t)}`);
-  if(S.plan.sessions.length){const w=weekStats(monday(t));h+=`<div class="hero">${now.length?`Hoy toca ${esc(now[0].kind.toLowerCase())}.`:'Hoy no hay sesión.'}${left>0?` <em>Faltan ${left} días para ${esc(race.short||'la carrera')}.</em>`:''}</div><div class="facts">${w.runs}/3 carreras${w.keys?` / ${w.kd}/${w.keys} claves`:''}${w.ss.length?` / ${w.done}/${w.ss.length} sesiones`:''}</div>`}
-  if(!S.plan.sessions.length)return h+`<div class="card empty">${cfg()?'Todavía no hay plan cargado.':'Conecta tu repositorio privado para ver tus entrenos.'}</div>${cfg()?'':'<button class="btn" data-a="gh">Conectar</button>'}`;
+  if(S.plan.sessions.length){const w=weekStats(monday(t));h+=`<div class="hero">${now.length?`Hoy toca ${esc(now[0].kind.toLowerCase())}.`:'Hoy no hay sesión.'}${left>0?` <em>Faltan ${left} días para ${esc(race.short||'la carrera')}.</em>`:''}</div><div class="facts">${S.plan.minRuns===0?w.runs+(w.runs===1?' carrera':' carreras'):w.runs+'/'+(S.plan.minRuns||3)+' carreras'}${w.keys?` / ${w.kd}/${w.keys} claves`:''}${w.ss.length?` / ${w.done}/${w.ss.length} sesiones`:''}</div>`}
+  if(!S.plan.sessions.length)return h+`<div class="card empty">${cfg()?'Todavía no hay plan cargado.':'Conecta tu repositorio privado para ver tus entrenos.'}</div>${cfg()?'':'<button class="btn" data-a="gh">Entrar</button>'}`;
   h+=seg('htab',hTab,[['dia','Entreno'],['sem','Semana'],['yo','Cómo estoy']]);
   if(hTab==='sem')return h+weekCard()+'<h2>Sesiones de la semana</h2>'+(wk.map(sessionRow).join('')||'<div class="card empty">Sin sesiones esta semana.</div>')+(wk.length?'<button class="btn ghost" data-a="pdfweek">Compartir la semana en PDF</button>':'');
   if(hTab==='yo')return h+feelCard();
@@ -749,7 +755,7 @@ function vSession(){
   const l=logOf(s.id);
   let h=`<div class="top"><button class="back" data-a="back">‹ Volver</button><button class="sync ${sync[0]}" data-a="gh">${esc(syncText())}</button></div>
   <h1 style="font-size:23px">${esc(s.title)}</h1><div style="margin:8px 0 14px">${s.key?'<span class="tag key">CLAVE</span>':''}<span class="tag">${DW[pd(s.date).getDay()]} ${short(s.date)}</span><span class="tag">${esc(s.kind)}</span>${statusTag(s)}</div>`;
-  h+=seg('stab',sTab,[['plan','Entreno'],['reg','Registrar'],['reloj','Reloj'],['com','Comidas']]);
+  h+=seg('stab',sTab,[['plan','Entreno'],['reg','Registrar'],['reloj','Reloj'],['com','Comidas']].filter(([k])=>k==='reloj'?ve('reloj'):k==='com'?ve('comidas'):true));
   if(sTab==='com')return h+mealsCard(s.date);
   if(sTab==='reloj')return h+(vWatch(s,l)||'<div class="card empty">Los datos del reloj aparecerán aquí después del entreno.</div>');
   if(sTab==='plan'){
@@ -760,7 +766,7 @@ function vSession(){
     if(!s.desc)h+=sumBlocks(s,l,s.after||[]);
     return h+`<button class="btn" data-a="gym">▶ Empezar paso a paso</button><button class="btn ghost" data-a="pdf" style="margin-top:8px">Compartir en PDF</button>`;
   }
-  h+=watchSummary(s);
+  if(ve('reloj'))h+=watchSummary(s);
   (s.blocks||[]).forEach(b=>h+=vBlock(s,l,b));
   if(s.choices){
     h+=`<h2>${esc(s.pick||'Elige')}</h2><div class="seg">${s.choices.map(c=>`<button data-a="choice" data-v="${esc(c.id)}" aria-pressed="${l.choice===c.id}">${esc(c.label)}</button>`).join('')}</div>`;
@@ -775,7 +781,29 @@ function sumBlocks(s,l,bs){
   let h='',f=[];const out=()=>{if(f.length)h+=`<div class="card"><h3>Fuerza</h3><ul class="lines">${f.map(b=>`<li><b>${esc(b.name)}</b><br><span class="sub">${esc(b.scheme||'')}</span></li>`).join('')}</ul></div>`;f=[]};
   bs.forEach(b=>{if(b.t==='lift')f.push(b);else{out();h+=vBlock(s,l,b.t==='run'?{...b,splits:0}:b)}});out();return h;
 }
+function vLogin(){
+  return `<h2>Entrar</h2><form class="card" id="loginform" autocomplete="on"><label>Usuario<input type="text" id="lg-u" name="username" autocapitalize="off" autocorrect="off" autocomplete="username"></label><label>Contraseña<input type="password" id="lg-p" name="password" autocomplete="current-password"></label><button class="btn" type="submit">Entrar</button></form>`;
+}
+async function login(){
+  const u=$('#lg-u').value,p=$('#lg-p').value;if(!u.trim()||!p){toast('Escribe usuario y contraseña');return}
+  toast('Comprobando…');
+  try{const c=await accOpen(u,p);localStorage.removeItem(LS);localStorage.setItem(GHK,JSON.stringify({...c,acceso:u.trim()}));location.reload()}
+  catch(e){toast(e.message)}
+}
+function logout(){
+  window.caches?.delete('fotos');
+  if(Object.keys(S.pending||{}).length&&!confirm('Hay registros sin subir y se perderán. ¿Salir igualmente?'))return;
+  localStorage.removeItem(GHK);localStorage.removeItem(LS);location.reload();
+}
+document.addEventListener('submit',e=>{if(e.target.id==='loginform'){e.preventDefault();login()}});
+document.addEventListener('click',e=>{if(e.target.closest('#salir'))logout()});
 function vGh(){
+  const back='<div class="top"><button class="back" data-a="back">‹ Volver</button></div>';
+  if(cfg()?.acceso)return back+`<h1>Tu cuenta</h1><div class="card">Has entrado como <b>${esc(cfg().acceso)}</b>.</div><button class="btn ghost" id="salir">Salir</button>`;
+  if(!cfg()&&!S.plan.sessions.length)return back+vLogin()+`<details><summary class="sub">Tengo mi propio token</summary>${vToken().replace(back,'')}</details>`;
+  return vToken();
+}
+function vToken(){
   const c=cfg()||{owner:/\.github\.io$/.test(location.hostname)?location.hostname.split('.')[0]:'',repo:'dieta-datos',token:''};
   return `<div class="top"><button class="back" data-a="back">‹ Volver</button></div><h1>Conexión</h1><p class="sub" style="margin:6px 0 14px">Usa el mismo repositorio privado y el mismo token que la app de dietas. El token se queda en este dispositivo.</p>
   <form class="card" id="ghform" autocomplete="on"><label>Usuario de GitHub<input type="text" id="o" name="username" value="${esc(c.owner)}" autocapitalize="off" autocorrect="off" autocomplete="username"></label><label>Repositorio de datos<input type="text" id="r" value="${esc(c.repo)}" autocapitalize="off" autocomplete="off"></label><label>Token<input type="password" id="k" name="password" value="${esc(c.token)}" autocomplete="current-password"></label><button class="btn" type="submit">Conectar</button></form>
@@ -913,7 +941,8 @@ function countUp(root){
 function render(){
   document.body.classList.toggle('gym',(!!gym||tab==='timer')&&tab!=='gh');
   $('#view').innerHTML=tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='bank'?vBank():tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
-  $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso']].map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')+'<a href="../" data-t="Dieta" aria-label="Ir a Dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Dieta</a>';
+  $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso']].filter(([k])=>ve(k)).map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')+(ve('comidas')?'<a href="../" data-t="Dieta" aria-label="Ir a Dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Dieta</a>':'');
+  const ini=S.config?.iniciales;if(ini)$('#nav').style.setProperty('--ini',JSON.stringify(ini));
   paint();animate();if($('#view').classList.contains('enter'))countUp($('#view'));
 }
 let prev='hoy',listY=0;

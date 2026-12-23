@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Entrenador</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#151b26;--muted:#6b7483;--line:#e7e9ee;--soft:#f1f3f6;--accent:#2f5bea;--accent-soft:#eaf0ff;--ok:#178a52;--ok-soft:#e6f5ed;--warn:#b25e09;--warn-soft:#fdf0df}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4}
+main{max-width:720px;margin:0 auto;padding:16px 16px 60px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+h1{font-size:28px;font-weight:800;margin:6px 0 12px}
+h2{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:20px 2px 8px}
+h3{font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px}
+.tap{display:block;width:100%;text-align:left}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.sub{color:var(--muted);font-size:14px}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--soft);color:var(--muted);margin-right:6px}
+.tag.done{background:var(--ok-soft);color:var(--ok)}.tag.late{background:var(--warn-soft);color:var(--warn)}.tag.key{background:var(--accent-soft);color:var(--accent)}
+.btn{display:block;width:100%;text-align:center;border-radius:12px;padding:13px;font-weight:700;background:var(--accent);color:#fff;margin-top:8px}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.back{color:var(--accent);font-weight:600;padding:8px 0}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
+input,textarea,select{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--card);color:var(--ink)}
+textarea{min-height:220px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+input[type=checkbox]{display:inline-block;width:auto;margin:0 8px 0 0}
+.check{display:block;font-size:15px;color:var(--ink);margin-bottom:6px}
+code{background:var(--soft);border-radius:4px;padding:1px 4px}
+.toast{position:fixed;left:16px;right:16px;bottom:20px;max-width:680px;margin:0 auto;background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;text-align:center}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<script src="acceso.js"></script>
+<script>
+const GHK='entrenador-gh';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const pd=s=>new Date(s+'T12:00');
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=()=>iso(new Date());
+const monday=s=>{const d=pd(s);return iso(addD(d,-((d.getDay()+6)%7)))};
+const DW=['dom','lun','mar','mié','jue','vie','sáb'];
+const short=s=>{const d=pd(s);return DW[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)};
+const KINDS=['Carrera','Fuerza','Hyrox','Bici','Descanso','Otro'];
+const SECS=[['reloj','Datos del reloj'],['salud','Salud'],['comidas','Comidas'],['bank','Banco'],['prog','Progreso']];
+
+const cfg=()=>{try{return JSON.parse(localStorage.getItem(GHK)||'null')}catch(e){return null}};
+const b64=x=>btoa(unescape(encodeURIComponent(x))), unb64=x=>decodeURIComponent(escape(atob(x.replace(/\n/g,''))));
+function api(repo,path,opt){
+  const c=cfg();
+  return fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(repo)}${path}`,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'}});
+}
+const fail=r=>new Error(r.status===401?'token no válido':r.status===403?'sin permiso':r.status===404?'no encontrado':'error '+r.status);
+async function read(repo,path){
+  const r=await api(repo,'/contents/'+path);if(r.status===404)return null;if(!r.ok)throw fail(r);
+  const j=await r.json();return {sha:j.sha,data:JSON.parse(unb64(j.content))};
+}
+// lee la versión de ese momento, aplica el cambio y guarda: así no se pisa lo que haya cambiado mientras tanto
+async function update(repo,path,empty,fn){
+  for(let k=0;k<2;k++){
+    const cur=await read(repo,path),data=cur?cur.data:empty();
+    fn(data);
+    const r=await api(repo,'/contents/'+path,{method:'PUT',body:JSON.stringify({message:'entrenador: '+path,content:b64(JSON.stringify(data,null,1)),...(cur?{sha:cur.sha}:{})})});
+    if(r.ok)return data;
+    if(r.status!==409&&r.status!==422)throw fail(r);
+  }
+  throw new Error('conflicto al guardar');
+}
+const emptyPlan=()=>({sessions:[],weeks:{},events:[],minRuns:0});
+
+let athletes=[], bank=[], A=null, D=null, view='list', edit=null, week=monday(today()), access=null, busy=false;
+const HOME=()=>cfg().repo;
+
+function toast(t){document.querySelectorAll('.toast').forEach(e=>e.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}
+async function run(fn){
+  if(busy)return;busy=true;document.body.style.cursor='wait';
+  try{await fn()}catch(e){toast(navigator.onLine?e.message:'sin conexión')}
+  busy=false;document.body.style.cursor='';
+}
+
+async function loadHome(){
+  const info=await api(HOME(),'');if(!info.ok)throw fail(info);
+  if(!(await info.json()).private)throw new Error('el repositorio debe ser privado');
+  athletes=(await read(HOME(),'entrenos/atletas.json'))?.data||[];
+  bank=(await read(HOME(),'entrenos/banco.json'))?.data||[];
+  await Promise.all(athletes.map(async a=>{try{a.last=await summary(a)}catch(e){a.error=e.message}}));
+}
+async function summary(a){
+  const plan=(await read(a.repo,'entrenos/plan.json'))?.data||emptyPlan();
+  const logs=await readLogs(a.repo);
+  const mon=monday(today()),sun=iso(addD(pd(mon),6));
+  const wk=plan.sessions.filter(s=>s.date>=mon&&s.date<=sun);
+  const done=Object.values(logs).filter(l=>l.done).map(l=>l.date).sort();
+  return {week:wk.length,done:wk.filter(s=>logs[s.id]?.done).length,lastDone:done[done.length-1]||null};
+}
+async function readLogs(repo){
+  const r=await api(repo,'/contents/entrenos/registros');if(r.status===404)return {};if(!r.ok)throw fail(r);
+  const out={};
+  await Promise.all((await r.json()).filter(f=>f.name.endsWith('.json')).map(async f=>{const x=await read(repo,'entrenos/registros/'+f.name);if(x)out[f.name.slice(0,-5)]=x.data}));
+  return out;
+}
+async function openAthlete(a){
+  const [plan,logs,moves,conf]=await Promise.all([read(a.repo,'entrenos/plan.json'),readLogs(a.repo),read(a.repo,'entrenos/cambios.json'),read(a.repo,'entrenos/config.json')]);
+  A=a;D={plan:plan?.data||emptyPlan(),logs,moves:moves?.data||{},config:conf?.data||{secciones:{reloj:false,salud:false,comidas:false}}};
+  view='athlete';week=monday(today());render();
+}
+// lo que el atleta ha movido o sustituido por su cuenta, encima del plan
+function eff(s){
+  const c=D.moves[s.id];if(!c)return s;
+  const o={...s,moved:true};if(c.date)o.date=c.date;if(c.rep)Object.assign(o,{title:c.rep.title,kind:c.rep.kind,replaced:true});
+  return o;
+}
+
+/* ---- contenido de una sesión como texto ----
+   # Título del bloque
+   5× | 1 km | 4:30/km | 2' trote        fila de carrera
+   @ Sentadilla | 4x6 | 95               ejercicio de fuerza (nombre | series x reps | kg)
+   cualquier otra línea                  texto */
+function toText(blocks){
+  return (blocks||[]).map(b=>{
+    if(b.t==='lift'){const n=b.sets?.length||0;return `@ ${b.name} | ${n}x${b.sets?.[0]?.reps||''}${b.sets?.[0]?.kg!=null?' | '+b.sets[0].kg:''}`}
+    if(b.t==='run')return ['# '+b.title,...b.rows.map(r=>[r.n,r.what,r.target||'',r.rest||''].join(' | ').replace(/( \| )+$/,''))].join('\n');
+    return ['# '+b.title,...(b.lines||[])].join('\n');
+  }).join('\n');
+}
+function fromText(txt){
+  const out=[];let cur=null;
+  const close=()=>{
+    if(!cur)return;
+    const rows=cur.lines.length&&cur.lines.every(l=>l.includes('|'));
+    if(rows){
+      const r=cur.lines.map(l=>{const [n,what,target,rest]=l.split('|').map(x=>x.trim());return {n:n||'',what:what||'',target:target||'',rest:rest||''}});
+      const reps=r.reduce((t,x)=>t+(+(/^(\d+)\s*[×x]$/.exec(x.n)?.[1])||0),0);
+      out.push({t:'run',title:cur.title,rows:r,...(reps?{splits:reps}:{})});
+    }else if(cur.lines.length)out.push({t:'text',title:cur.title,lines:cur.lines});
+    cur=null;
+  };
+  for(const raw of txt.split('\n')){
+    const l=raw.trim();if(!l)continue;
+    if(l[0]==='#'){close();cur={title:l.slice(1).trim()||'Bloque',lines:[]}}
+    else if(l[0]==='@'){
+      close();
+      const [name,scheme='',kg='']=l.slice(1).split('|').map(x=>x.trim());
+      const m=/^(\d+)\s*[×x]\s*(.+)$/.exec(scheme),n=m?Math.min(+m[1],12):1,reps=m?m[2]:scheme;
+      out.push({t:'lift',name,scheme:m?`${n} × ${reps}${kg?' · '+kg+' kg':''}`:scheme,sets:Array.from({length:n},()=>({reps,...(kg?{kg}:{})}))});
+    }else{cur??={title:'Entreno',lines:[]};cur.lines.push(l)}
+  }
+  close();return out;
+}
+
+/* ---- vistas ---- */
+function vSetup(){
+  const c=cfg()||{owner:/\.github\.io$/.test(location.hostname)?location.hostname.split('.')[0]:'',repo:'dieta-datos'};
+  return `<h1>Entrenador</h1><p class="sub">Conecta con un token tuyo que tenga acceso a tu repositorio y a los de tus atletas. Se guarda solo en este dispositivo.</p>
+  <form class="card" id="setup"><label>Usuario de GitHub<input type="text" id="s-o" autocapitalize="off" autocomplete="username" value="${esc(c.owner)}"></label><label>Tu repositorio de datos<input type="text" id="s-r" autocapitalize="off" value="${esc(c.repo)}"></label><label>Token<input type="password" id="s-t" autocomplete="current-password"></label><button class="btn">Conectar</button></form>`;
+}
+function vList(){
+  return `<h1>Atletas</h1>${athletes.map((a,i)=>`<button class="card tap" data-a="open" data-v="${i}"><div class="row"><div class="grow"><h3>${esc(a.name)}</h3><div class="sub">${a.error?esc('No se puede leer: '+a.error):a.last?`Esta semana ${a.last.done}/${a.last.week} hechas · último registro ${a.last.lastDone?short(a.last.lastDone):'ninguno'}`:''}</div></div><span>›</span></div></button>`).join('')||'<div class="card sub">Todavía no hay atletas.</div>'}
+  <details class="card"><summary><h3>Añadir atleta</h3></summary><form id="new" style="margin-top:12px"><label>Nombre<input type="text" id="n-n"></label><label>Repositorio privado (ya creado en tu GitHub)<input type="text" id="n-r" autocapitalize="off" placeholder="entrenos-nombre"></label><button class="btn">Añadir</button></form></details>
+  <button class="btn ghost" data-a="logout">Desconectar este dispositivo</button>`;
+}
+function vAthlete(){
+  const days=Array.from({length:7},(_,i)=>iso(addD(pd(week),i))),all=D.plan.sessions.map(eff);
+  return `<button class="back" data-a="list">‹ Atletas</button><h1>${esc(A.name)}</h1>
+  <div class="row"><button class="btn ghost" data-a="week" data-v="-7">‹ Semana</button><div class="grow" style="text-align:center"><b>${short(week)} a ${short(days[6])}</b></div><button class="btn ghost" data-a="week" data-v="7">Semana ›</button></div>
+  ${days.map(d=>`<h2>${short(d)}</h2>${all.filter(s=>s.date===d).map(s=>{const l=D.logs[s.id];return `<button class="card tap" data-a="edit" data-v="${esc(s.id)}"><h3>${esc(s.title)}</h3><div style="margin-top:4px">${s.key?'<span class="tag key">CLAVE</span>':''}<span class="tag">${esc(s.kind)}</span>${l?.done?'<span class="tag done">Hecho</span>':l?.skipped?'<span class="tag late">No hecho</span>':d<today()?'<span class="tag late">Sin registrar</span>':''}${s.moved?`<span class="tag late">${s.replaced?'Sustituida':'Movida'} por el atleta</span>`:''}</div></button>`}).join('')}<button class="btn ghost" data-a="add" data-v="${d}">+ Sesión</button>`).join('')}
+  <h2>Qué ve en su app</h2><form class="card" id="secs">${SECS.map(([k,n])=>`<label class="check"><input type="checkbox" name="${k}" ${D.config.secciones?.[k]!==false?'checked':''}>${n}</label>`).join('')}<p class="sub">Hoy y Calendario se ven siempre.</p><button class="btn">Guardar</button></form>
+  <h2>Acceso</h2><form class="card" id="acc"><p class="sub" style="margin-bottom:10px">Genera su usuario y contraseña. El token tiene que ser uno que solo abra <code>${esc(A.repo)}</code>.</p><label>Usuario<input type="text" id="a-u" autocapitalize="off" value="${esc(A.user||A.name.toLowerCase().split(' ')[0])}"></label><label>Token del atleta<input type="password" id="a-t" autocomplete="off"></label><button class="btn">Generar acceso</button></form>
+  ${access?`<div class="card"><h3>Acceso listo</h3><p>Usuario <code>${esc(access.user)}</code><br>Contraseña <code>${esc(access.pass)}</code></p><p class="sub" style="margin-top:8px">Apúntala ahora: no se vuelve a mostrar. Para activarlo, copia el archivo y pégalo entero en <code>acceso.json</code> de la app.</p><button class="btn" data-a="copy">Copiar acceso.json</button><a class="btn ghost" target="_blank" rel="noopener" href="https://github.com/${encodeURIComponent(cfg().owner)}/dieta-app/edit/main/entrenos/acceso.json">Abrir el archivo en GitHub</a></div>`:''}
+  <button class="btn ghost" data-a="remove" style="margin-top:24px">Quitar de mi lista</button>`;
+}
+function vEdit(){
+  const s=edit.s,l=D.logs[s.id],c=D.moves[s.id];
+  let done='';
+  if(l){
+    const sets=Object.entries(l.sets||{}).map(([n,a])=>`<div>${esc(n)}: ${esc(a.filter(x=>x&&x.ok).map(x=>(x.kg?x.kg+' kg × ':'')+(x.reps||'')).join(' · ')||'sin series marcadas')}</div>`).join('');
+    const splits=Object.entries(l.splits||{}).map(([n,a])=>`<div>${esc(n)}: ${esc(a.filter(Boolean).join(' · '))}</div>`).join('');
+    done=`<h2>Lo que ha apuntado</h2><div class="card">${l.done?'<span class="tag done">Hecho</span>':''}${l.skipped?'<span class="tag late">No hecho</span>':''}${l.rpe?`<span class="tag">RPE ${esc(l.rpe)}</span>`:''}${sets}${splits}${l.notes?`<p style="margin-top:8px">${esc(l.notes)}</p>`:''}</div>`;
+  }
+  const others=athletes.map((a,i)=>a===A?'':`<option value="${i}">${esc(a.name)}</option>`).join('');
+  return `<button class="back" data-a="cancel">‹ ${esc(A.name)}</button><h1>${edit.isNew?'Sesión nueva':'Editar sesión'}</h1>
+  ${c?`<div class="card sub">El atleta la ha ${c.rep?'sustituido por «'+esc(c.rep.title)+'»':'movido'}. Al guardar, vale lo que pongas aquí.</div>`:''}
+  ${bank.length?`<label>Partir de una del banco<select id="e-bank"><option value="">Elegir…</option>${bank.map((b,i)=>`<option value="${i}">${esc(b.title)}</option>`).join('')}</select></label>`:''}
+  <form id="sess" class="card"><label>Fecha<input type="date" id="e-d" value="${esc(eff(s).date)}" required></label><label>Título<input type="text" id="e-t" value="${esc(s.title)}" required></label><label>Tipo<select id="e-k">${KINDS.map(k=>`<option ${k===s.kind?'selected':''}>${k}</option>`).join('')}</select></label><label class="check"><input type="checkbox" id="e-key" ${s.key?'checked':''}>Sesión clave</label><label>Nota para el atleta<input type="text" id="e-n" value="${esc(s.note||'')}"></label>
+  <label>Contenido<textarea id="e-c" spellcheck="false">${esc(edit.text)}</textarea></label>
+  <p class="sub"><code># Título</code> abre un bloque. Carrera: <code>5× | 1 km | 4:30/km | 2' trote</code>. Fuerza: <code>@ Sentadilla | 4x6 | 95</code>. Lo demás es texto.</p>
+  ${s.desc||s.choices?'<p class="sub" style="margin-top:8px;color:var(--warn)">Esta sesión tiene descripción u opciones. Si cambias el contenido, se sustituyen por lo que escribas.</p>':''}
+  <button class="btn">Guardar</button></form>
+  <button class="btn ghost" data-a="tobank">Guardar en mi banco</button>
+  ${others?`<div class="card" style="margin-top:10px"><label>Copiar a otro atleta<select id="e-to">${others}</select></label><button class="btn ghost" data-a="copyto">Copiar en la misma fecha</button></div>`:''}
+  ${done}
+  ${edit.isNew?'':'<button class="btn ghost" data-a="del" style="margin-top:24px;color:var(--warn)">Borrar sesión</button>'}`;
+}
+function render(){$('#view').innerHTML=!cfg()?vSetup():view==='athlete'?vAthlete():view==='edit'?vEdit():vList();}
+function go(v){view=v;render();scrollTo(0,0)}
+
+function formSession(){
+  const s={...edit.s,date:$('#e-d').value,title:$('#e-t').value.trim(),kind:$('#e-k').value,key:$('#e-key').checked,note:$('#e-n').value.trim()};
+  const txt=$('#e-c').value;
+  if(txt!==edit.orig){s.blocks=fromText(txt);delete s.desc;delete s.choices;delete s.pick;delete s.after}
+  return s;
+}
+const savePlan=(repo,fn)=>update(repo,'entrenos/plan.json',emptyPlan,p=>{fn(p);p.sessions.sort((a,b)=>a.date.localeCompare(b.date))});
+// si el atleta había movido o sustituido la sesión, se quita para que mande lo del entrenador
+async function clearMove(id){
+  if(!D.moves[id])return;
+  D.moves=await update(A.repo,'entrenos/cambios.json',()=>({}),m=>{delete m[id]});
+}
+const newId=(plan,date)=>{let id=date,n=2;while(plan.sessions.some(s=>s.id===id)||D?.logs[id])id=date+'-'+n++;return id};
+function startEdit(s,isNew){
+  const src=s.blocks?.length?s.blocks:[...(s.after||[])];
+  let text=toText(src);
+  if(!s.blocks?.length&&s.desc)text=s.desc.sec.map(x=>['# '+x.h,...x.l].join('\n')).join('\n');
+  edit={s,isNew,text,orig:text};go('edit');
+}
+
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target.id;
+  run(async()=>{
+    if(f==='setup'){
+      const c={owner:$('#s-o').value.trim(),repo:$('#s-r').value.trim(),token:$('#s-t').value.trim()};
+      if(!c.owner||!c.repo||!c.token){toast('Rellena los tres campos');return}
+      localStorage.setItem(GHK,JSON.stringify(c));
+      try{await loadHome();go('list')}catch(x){localStorage.removeItem(GHK);throw x}
+    }else if(f==='new'){
+      const name=$('#n-n').value.trim(),repo=$('#n-r').value.trim();
+      if(!name||!repo){toast('Faltan datos');return}
+      if(athletes.some(a=>a.repo===repo)){toast('Ese repositorio ya está en la lista');return}
+      const info=await api(repo,'');if(!info.ok)throw fail(info);
+      if(!(await info.json()).private)throw new Error('el repositorio debe ser privado');
+      if(!await read(repo,'entrenos/plan.json'))await savePlan(repo,()=>{});
+      if(!await read(repo,'entrenos/config.json'))await update(repo,'entrenos/config.json',()=>({}),c=>{c.secciones={reloj:false,salud:false,comidas:false};c.iniciales=name.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()});
+      await update(HOME(),'entrenos/atletas.json',()=>[],l=>{l.push({name,repo})});
+      await loadHome();go('list');toast('Atleta añadido');
+    }else if(f==='secs'){
+      const secs=Object.fromEntries(SECS.map(([k])=>[k,e.target.elements[k].checked]));
+      D.config=await update(A.repo,'entrenos/config.json',()=>({}),c=>{c.secciones=secs});
+      toast('Guardado. Lo verá al abrir la app');
+    }else if(f==='acc'){
+      const user=$('#a-u').value.trim().toLowerCase(),token=$('#a-t').value.trim();
+      if(!user||!token){toast('Faltan usuario o token');return}
+      const c=cfg();
+      if(token===c.token)throw new Error('ese es tu token: el atleta necesita uno propio');
+      const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(A.repo)}`,{cache:'no-store',headers:{Authorization:'Bearer '+token}});
+      if(!r.ok)throw new Error('ese token no abre '+A.repo);
+      const h=await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(HOME())}`,{cache:'no-store',headers:{Authorization:'Bearer '+token}});
+      if(h.ok&&A.repo!==HOME())throw new Error('ese token también abre tu repositorio: no lo uses');
+      const cur=await fetch('acceso.json',{cache:'no-store'}),all=cur.ok?await cur.json():{};
+      const key=await accUser(user),pass=accPassword();
+      if(all[key]&&A.user!==user&&!confirm('Ya existe un acceso con ese usuario. ¿Sustituirlo?'))return;
+      if(A.user&&A.user!==user)delete all[await accUser(A.user)];
+      all[key]=await accSeal(pass,{owner:c.owner,repo:A.repo,token});
+      await update(HOME(),'entrenos/atletas.json',()=>[],l=>{const a=l.find(a=>a.repo===A.repo);if(a)a.user=user});
+      A.user=user;access={user,pass,file:JSON.stringify(all,null,1)};render();
+    }else if(f==='sess'){
+      const s=formSession();
+      await savePlan(A.repo,p=>{
+        if(edit.isNew){s.id=newId(p,s.date);p.sessions.push(s)}
+        else{const i=p.sessions.findIndex(x=>x.id===s.id);if(i<0)throw new Error('la sesión ya no existe');p.sessions[i]=s}
+        D.plan=p;
+      });
+      await clearMove(s.id);
+      week=monday(s.date);go('athlete');toast('Guardado');
+    }
+  });
+});
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]');if(!t)return;
+  const a=t.dataset.a,v=t.dataset.v;
+  run(async()=>{
+    if(a==='open'){access=null;await openAthlete(athletes[+v])}
+    else if(a==='list'){access=null;await loadHome();go('list')}
+    else if(a==='week'){week=iso(addD(pd(week),+v));render()}
+    else if(a==='add')startEdit({id:'',date:v,title:'',kind:'Carrera',key:false,note:'',blocks:[]},true);
+    else if(a==='edit')startEdit(D.plan.sessions.find(s=>s.id===v),false);
+    else if(a==='cancel')go('athlete');
+    else if(a==='tobank'){
+      const s=formSession();if(!s.title){toast('Ponle título');return}
+      const {title,kind,key,note,blocks,choices,pick,after,desc}=s;
+      bank=await update(HOME(),'entrenos/banco.json',()=>[],l=>{const i=l.findIndex(x=>x.title===title),x={title,kind,key,note,blocks,choices,pick,after,desc};if(i<0)l.push(x);else l[i]=x});
+      toast('En tu banco');
+    }else if(a==='copyto'){
+      const to=athletes[+$('#e-to').value],s=formSession();
+      if(!s.title){toast('Ponle título');return}
+      await savePlan(to.repo,p=>{p.sessions.push({...s,id:newId(p,s.date)+(p.sessions.some(x=>x.id===s.date)?'-c'+Date.now().toString(36):'')})});
+      toast('Copiada a '+to.name+'. Revisa pesos y ritmos');
+    }else if(a==='del'){
+      if(!confirm('¿Borrar «'+edit.s.title+'»?'))return;
+      await savePlan(A.repo,p=>{p.sessions=p.sessions.filter(x=>x.id!==edit.s.id);D.plan=p});
+      await clearMove(edit.s.id);go('athlete');toast('Borrada');
+    }else if(a==='remove'){
+      if(!confirm('¿Quitar a '+A.name+' de tu lista? Su repositorio y sus datos no se borran. Para cortarle el acceso, borra su token en GitHub.'))return;
+      await update(HOME(),'entrenos/atletas.json',()=>[],l=>{const i=l.findIndex(x=>x.repo===A.repo);if(i>=0)l.splice(i,1)});
+      await loadHome();go('list');
+    }else if(a==='copy'){await navigator.clipboard.writeText(access.file);toast('Copiado')}
+    else if(a==='logout'){localStorage.removeItem(GHK);go('list')}
+  });
+});
+document.addEventListener('change',e=>{
+  if(e.target.id!=='e-bank'||e.target.value==='')return;
+  const b=bank[+e.target.value];
+  const s={...edit.s,...b,date:$('#e-d').value,id:edit.s.id};
+  const isNew=edit.isNew,orig=edit.orig;
+  startEdit(s,isNew);
+  // lo del banco se guarda tal cual, salvo que se retoque el texto
+  if(!b.desc&&!b.choices)edit.orig=orig===edit.text?'':orig;
+});
+render();
+if(cfg())run(async()=>{await loadHome();render()});
+</script>
+</body>
+</html>
