@@ -87,6 +87,8 @@ nav button[aria-current=page]{background:#fff;color:#161616;text-shadow:none}
 <nav id="nav"></nav>
 <script src="acceso.js"></script>
 <script src="extras.js"></script>
+<script src="lector-entreno.js"></script>
+<script src="lector-dieta.js"></script>
 <script>
 const GHK='entrenador-gh';
 const $=s=>document.querySelector(s);
@@ -119,9 +121,15 @@ async function update(repo,path,empty,fn){
   }
   throw new Error('conflicto al guardar');
 }
+const bytes64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+async function putFile(repo,path,content){
+  const r=await api(repo,'/contents/'+path),sha=r.ok?(await r.json()).sha:undefined;
+  const w=await api(repo,'/contents/'+path,{method:'PUT',body:JSON.stringify({message:'entrenador: '+path,content,...(sha?{sha}:{})})});
+  if(!w.ok)throw fail(w);
+}
 const emptyPlan=()=>({sessions:[],weeks:{},events:[],minRuns:0});
 
-let athletes=[], bank=[], plantillas=[], A=null, D=null, view='list', tab='sem', edit=null, week=monday(today()), access=null, busy=false, dragId=null;
+let athletes=[], bank=[], plantillas=[], A=null, D=null, view='list', tab='sem', edit=null, week=monday(today()), access=null, busy=false, dragId=null, subida=null, dieta=null;
 const HOME=()=>cfg().repo;
 
 function toast(t){document.querySelectorAll('.toast').forEach(e=>e.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}
@@ -263,7 +271,7 @@ function vSemana(){
   const days=Array.from({length:7},(_,i)=>exMas(week,i)),all=sesiones(D),t=today();
   return `${navSemana()}<div class="days">${days.map(d=>`<div class="day${d===t?' today':''}" data-day="${d}"><b>${short(d)}</b>${all.filter(s=>s.date===d).map(s=>{const l=D.logs[s.id];return `<button class="ses" draggable="${!l?.done}" data-id="${esc(s.id)}" data-a="edit" data-v="${esc(s.id)}"><b>${esc(s.title)}</b>${s.key?'<span class="tag key">CLAVE</span>':''}<span class="tag">${esc(s.kind)}</span>${l?.done?'<span class="tag done">Hecho</span>':l?.skipped?'<span class="tag late">No hecho</span>':d<t?'<span class="tag late">Sin registrar</span>':''}${l?.rpe?`<span class="tag">RPE ${esc(l.rpe)}</span>`:''}${s.moved?`<span class="tag late">${s.replaced?'Sustituida':'Movida'} por el atleta</span>`:''}</button>`}).join('')}<button class="add" data-a="add" data-v="${d}">+ Sesión</button></div>`).join('')}</div>
   <p class="sub" style="margin:10px 2px">En el ordenador puedes arrastrar una sesión a otro día.</p>
-  <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-a="dup">Copiar a la semana siguiente</button><button class="btn sm ghost" data-a="totpl">Guardar semana como plantilla</button></div>`;
+  <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-a="dup">Copiar a la semana siguiente</button><button class="btn sm ghost" data-a="totpl">Guardar semana como plantilla</button><label class="btn sm ghost" style="cursor:pointer">Subir entreno en PDF<input type="file" id="pdf-e" accept="application/pdf" hidden style="display:none"></label></div>`;
 }
 function vAdherencia(){
   const t=monday(today()),w=Array.from({length:8},(_,i)=>exMas(t,(i-7)*7)).map(m=>{const l=semana(D,m);return {m,n:l.length,ok:l.filter(s=>D.logs[s.id]?.done).length}});
@@ -281,7 +289,7 @@ function vMensajes(){
 function vDatos(){
   const p=D.perfil;
   return `<div class="two"><div><h2>Su perfil</h2><div class="card">${(p.competiciones||[]).map(c=>`${short(c.d)} · ${esc(c.n)}`).join('<br>')}${(p.marcas||[]).length?`<div style="margin-top:8px">${[...p.marcas].sort(exReciente).slice(0,30).map(m=>`${esc(m.nombre)}: <b>${esc(m.valor)}</b> <span class="sub">${esc(m.tipo)} · ${short(m.fecha)}</span>`).join('<br>')}</div>`:''}${p.competiciones?.length||p.marcas?.length?'':'<span class="sub">No ha rellenado nada todavía.</span>'}</div></div>
-  <div><h2>Dietas</h2>${D.pdfs.map(f=>`<button class="btn ghost" data-a="pdf" data-v="${esc(f.sha)}" data-n="${esc(f.name)}">Descargar ${esc(f.name)}</button>`).join('')||'<div class="card sub">No ha subido ninguna.</div>'}</div></div>`;
+  <div><h2>Dietas</h2><label class="btn" style="margin:0 0 10px;cursor:pointer;color:#161616">Subir dieta en PDF<input type="file" id="pdf-d" accept="application/pdf" hidden style="display:none"></label>${D.pdfs.map(f=>`<button class="btn ghost" data-a="pdf" data-v="${esc(f.sha)}" data-n="${esc(f.name)}">Descargar ${esc(f.name)}</button>`).join('')||'<div class="card sub">No ha subido ninguna.</div>'}</div></div>`;
 }
 function vAjustes(){
   return `<div class="narrow"><h2>Qué ve en su app</h2><form class="card" id="secs">${SECS.map(([k,n])=>`<label class="check"><input type="checkbox" name="${k}" ${D.config.secciones?.[k]!==false?'checked':''}>${n}</label>`).join('')}<p class="sub">Hoy y Calendario se ven siempre.</p><button class="btn">Guardar</button></form>
@@ -326,10 +334,24 @@ function vEdit(){
   ${others?`<div class="card" style="margin-top:12px"><label>Copiar a otro atleta<select id="e-to">${others}</select></label><button class="btn ghost" data-a="copyto">Copiar en la misma fecha</button></div>`:''}
   ${edit.isNew?'':'<button class="btn ghost" data-a="del" style="margin-top:12px;color:var(--warn)">Borrar sesión</button>'}</div></div>`;
 }
+function vPdfEntreno(){
+  const otros=athletes.map((a,i)=>a===A?'':`<label class="check"><input type="checkbox" class="pe-a" value="${i}">${esc(nombreDe(a))}</label>`).join('');
+  return `<div class="narrow"><button class="back" data-a="cancel">‹ ${esc(A.name)}</button><h1>Revisa el entreno</h1><p class="sub" style="margin-bottom:12px">Comprueba fecha, título y contenido antes de guardar.</p>
+  <form id="pe">${subida.map((s,i)=>`<div class="card"><label>Fecha<input type="date" id="pe-d${i}" value="${esc(s.date||today())}" required></label><label>Título<input type="text" id="pe-t${i}" value="${esc(s.title)}" required></label><label>Tipo<select id="pe-k${i}">${KINDS.map(k=>`<option ${k===s.kind?'selected':''}>${k}</option>`).join('')}</select></label><label>Contenido<textarea id="pe-c${i}" rows="12">${esc(secATexto(s.sec))}</textarea></label></div>`).join('')}
+  ${otros?`<div class="card"><h3 style="margin-bottom:8px">Ponérselo también a</h3>${otros}</div>`:''}<button class="btn">Guardar</button></form></div>`;
+}
+function vPdfDieta(){
+  const d=dieta.data;
+  return `<div class="narrow"><button class="back" data-a="cancel">‹ ${esc(A.name)}</button><h1>Revisa la dieta de ${esc(A.name)}</h1><p class="sub" style="margin-bottom:12px">Comprueba cantidades. Puedes corregir cualquier opción.</p>
+  ${D.config.secciones?.comidas===false?'<div class="card" style="color:var(--warn)">Tiene Comidas desactivado: actívalo en Ajustes para que la vea.</div>':''}
+  <form id="pd"><div class="card"><label>Fecha de la dieta<input type="date" id="pd-f" value="${esc(d.fecha||today())}" required></label></div>
+  ${d.secciones.map((s,i)=>`<div class="card"><h3 style="margin-bottom:8px">${esc(s.comida)}</h3>${s.opciones.map((o,j)=>`<label>Opción ${esc(o.n)}${o.cuando?' · '+esc(o.cuando):''}<textarea data-s="${i}" data-o="${j}" style="min-height:90px">${esc(o.texto.join('\n'))}</textarea></label>`).join('')}</div>`).join('')||'<div class="card sub">No he reconocido las comidas. Se guardará solo el PDF para descargarlo.</div>'}
+  <button class="btn">Guardar</button></form></div>`;
+}
 const ICON={list:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6"/>',week:'<path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/>',tpl:'<path d="M4 4h16v5H4zM5 9v11h14V9M9 13h6"/>',team:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 2 4 4 4M16 6h4c0 3-2 4-4 4M12 13v5M8 21h8"/>'};
 function render(){
-  $('#view').innerHTML=!cfg()?vSetup():view==='athlete'?vAthlete():view==='edit'?vEdit():view==='week'?vWeekAll():view==='tpl'?vPlantillas():view==='team'?vGrupo():vList();
-  const cur=view==='athlete'||view==='edit'?'list':view;
+  $('#view').innerHTML=!cfg()?vSetup():view==='athlete'?vAthlete():view==='edit'?vEdit():view==='pdfe'?vPdfEntreno():view==='pdfd'?vPdfDieta():view==='week'?vWeekAll():view==='tpl'?vPlantillas():view==='team'?vGrupo():vList();
+  const cur=['athlete','edit','pdfe','pdfd'].includes(view)?'list':view;
   $('#nav').classList.toggle('on',!!cfg());
   $('#nav').innerHTML=[['list','Atletas'],['week','Semana'],['tpl','Plantillas'],['team','Equipo']].map(([k,n])=>`<button data-a="nav" data-v="${k}" ${cur===k?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('');
 }
@@ -401,7 +423,7 @@ document.addEventListener('submit',e=>{
       const info=await api(repo,'');if(!info.ok)throw fail(info);
       if(!(await info.json()).private)throw new Error('el repositorio debe ser privado');
       if(!await read(repo,'entrenos/plan.json'))await savePlan(repo,()=>{});
-      if(!await read(repo,'entrenos/config.json'))await update(repo,'entrenos/config.json',()=>({}),c=>{c.secciones={reloj:false,salud:false,comidas:false};c.iniciales=name.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()});
+      if(repo!==HOME()&&!await read(repo,'entrenos/config.json'))await update(repo,'entrenos/config.json',()=>({}),c=>{c.secciones={reloj:false,salud:false,comidas:false};c.iniciales=name.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()});
       await update(HOME(),'entrenos/atletas.json',()=>[],l=>{l.push({name,repo})});
       await loadHome();go('list');toast('Atleta añadido');
     }else if(f==='secs'){
@@ -424,6 +446,20 @@ document.addEventListener('submit',e=>{
       all[key]=await accSeal(pass,{owner:c.owner,repo:A.repo,token});
       await update(HOME(),'entrenos/atletas.json',()=>[],l=>{const a=l.find(a=>a.repo===A.repo);if(a)a.user=user});
       A.user=user;access={user,pass,file:JSON.stringify(all,null,1)};render();
+    }else if(f==='pe'){
+      const nuevas=subida.map((s,i)=>{const title=$('#pe-t'+i).value.trim(),sec=textoASec($('#pe-c'+i).value);
+        return {date:$('#pe-d'+i).value,title,kind:$('#pe-k'+i).value,key:false,note:'',origen:'pdf',desc:{title:s.sub||title,sec},blocks:bloquesDe(sec)}});
+      const quien=[A,...[...form.querySelectorAll('.pe-a:checked')].map(c=>athletes[+c.value])];
+      let n=0;for(const a of quien)n+=await poner(a,nuevas);
+      week=monday(nuevas[0].date);subida=null;tab='sem';go('athlete');toast(n?n+(n>1?' sesiones guardadas':' sesión guardada'):'Ya la tenían ese día');
+    }else if(f==='pd'){
+      const d=dieta.data;d.fecha=$('#pd-f').value;
+      form.querySelectorAll('textarea[data-s]').forEach(x=>{d.secciones[+x.dataset.s].opciones[+x.dataset.o].texto=x.value.split('\n').map(l=>l.trim()).filter(Boolean)});
+      if(D.pdfs.some(p=>p.name===d.fecha+'.pdf')&&!confirm('Ya hay una dieta de esa fecha. ¿Sustituirla?'))return;
+      toast('Guardando…');
+      await putFile(A.repo,`dietas/${d.fecha}.pdf`,bytes64(dieta.buf));
+      await putFile(A.repo,`dietas/${d.fecha}.json`,b64(JSON.stringify(d,null,1)));
+      D=A.data=await loadAthlete(A);dieta=null;tab='datos';go('athlete');toast('Dieta guardada');
     }else if(f==='sess'){
       const s=formSession();
       D.plan=A.data.plan=await savePlan(A.repo,p=>{
@@ -512,6 +548,26 @@ document.addEventListener('drop',e=>{
     // si el atleta la había cambiado de día, manda la fecha nueva; la sustitución se conserva
     if(D.moves[id]?.date)D.moves=A.data.moves=await update(A.repo,'entrenos/cambios.json',()=>({}),m=>{if(m[id]){delete m[id].date;if(!m[id].rep)delete m[id]}});
     repinta();toast('Movida al '+short(date));
+  });
+});
+document.addEventListener('change',e=>{
+  const id=e.target.id,file=e.target.files?.[0];
+  if((id!=='pdf-e'&&id!=='pdf-d')||!file)return;
+  e.target.value='';
+  run(async()=>{
+    if(file.size>8e6)throw new Error('el PDF pesa demasiado (máximo 8 MB)');
+    const buf=await file.arrayBuffer();
+    if(String.fromCharCode(...new Uint8Array(buf.slice(0,5)))!=='%PDF-')throw new Error('no es un PDF');
+    toast('Leyendo el PDF…');
+    if(id==='pdf-e'){
+      const r=await leerEntreno(buf);if(!r.length)throw new Error('ese PDF no tiene texto que se pueda leer');
+      subida=r;go('pdfe');
+    }else{
+      let data={fecha:null,secciones:[],suplementos:[]};
+      try{data=await leerDieta(buf.slice(0))}catch(x){}
+      dieta={buf,data};go('pdfd');
+    }
+    document.querySelector('.toast')?.remove();
   });
 });
 document.addEventListener('input',e=>{if(e.target.id==='e-c')$('#previa').innerHTML=vPrevia(e.target.value)});
