@@ -234,6 +234,7 @@ select option,select optgroup{color:#fff;background:#1b212c}
 <script src="social.js"></script>
 <script src="sesion-fotos.js"></script>
 <script src="lector-captura.js"></script>
+<script src="bienvenida.js"></script>
 <script>
 const GHK='planificador-gh', LS='entrenos-v1';
 const $=s=>document.querySelector(s);
@@ -300,7 +301,7 @@ async function connect(){
     if(!(await info.json()).private)throw new Error('el repositorio debe ser privado');
     const p=await readJson('entrenos/plan.json');if(p)S.plan=p.data;
     const cf=await readJson('entrenos/config.json');S.config=cf?cf.data:null;
-    if(esAtleta()){await loadPerfil();await loadSocial().catch(()=>{})}
+    if(esAtleta()){await loadPerfil();await loadSocial().catch(()=>{});bienvenida().catch(()=>{})}
     const r=await api('/contents/entrenos/registros');
     if(r.ok){
       const files=(await r.json()).filter(f=>f.name.endsWith('.json'));
