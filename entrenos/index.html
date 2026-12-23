@@ -230,6 +230,7 @@ select option,select optgroup{color:#fff;background:#1b212c}
 <script src="acceso.js"></script>
 <script src="lector-entreno.js"></script>
 <script src="perfil.js"></script>
+<script src="social.js"></script>
 <script>
 const GHK='planificador-gh', LS='entrenos-v1';
 const $=s=>document.querySelector(s);
@@ -296,7 +297,7 @@ async function connect(){
     if(!(await info.json()).private)throw new Error('el repositorio debe ser privado');
     const p=await readJson('entrenos/plan.json');if(p)S.plan=p.data;
     const cf=await readJson('entrenos/config.json');S.config=cf?cf.data:null;
-    if(esAtleta())await loadPerfil();
+    if(esAtleta()){await loadPerfil();await loadSocial().catch(()=>{})}
     const r=await api('/contents/entrenos/registros');
     if(r.ok){
       const files=(await r.json()).filter(f=>f.name.endsWith('.json'));
@@ -685,6 +686,7 @@ function vHoy(){
   const race=S.plan.race,left=race?Math.round((pd(race.date)-pd(t))/864e5):null;
   const d=pd(t);
   let h=header('Hoy',`${DW[d.getDay()]} ${short(t)}`);
+  if(esAtleta())h+=saludo();
   if(S.plan.sessions.length){const w=weekStats(monday(t));h+=`<div class="hero">${now.length?`Hoy toca ${esc(now[0].kind.toLowerCase())}.`:'Hoy no hay sesión.'}${left>0?` <em>Faltan ${left} días para ${esc(race.short||'la carrera')}.</em>`:''}</div><div class="facts">${S.plan.minRuns===0?w.runs+(w.runs===1?' carrera':' carreras'):w.runs+'/'+(S.plan.minRuns||3)+' carreras'}${w.keys?` / ${w.kd}/${w.keys} claves`:''}${w.ss.length?` / ${w.done}/${w.ss.length} sesiones`:''}</div>`}
   if(!S.plan.sessions.length)return h+`<div class="card empty">${cfg()?'Todavía no hay plan cargado.':'Conecta tu repositorio privado para ver tus entrenos.'}</div>${cfg()?'':'<button class="btn" data-a="gh">Entrar</button>'}`;
   h+=seg('htab',hTab,[['dia','Entreno'],['sem','Semana'],['yo','Cómo estoy']]);
@@ -984,7 +986,7 @@ function countUp(root){
 }
 function render(){
   document.body.classList.toggle('gym',(!!gym||tab==='timer')&&tab!=='gh');
-  $('#view').innerHTML=tab==='subida'&&subida?vSubida():tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='yo'&&esAtleta()?vPerfil():tab==='bank'?(esAtleta()?vMyBank():vBank()):tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
+  $('#view').innerHTML=tab==='subida'&&subida?vSubida():tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='msg'&&esAtleta()?vMensajes():tab==='equipo'&&esAtleta()?vEquipo():tab==='yo'&&esAtleta()?vPerfil():tab==='bank'?(esAtleta()?vMyBank():vBank()):tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
   if(tab==='cal'&&!open&&!gym)$('#view').insertAdjacentHTML('beforeend',botonSubir());
   $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso'],...(esAtleta()?[['yo','Perfil']]:[])].filter(([k])=>k==='yo'||(esAtleta()?k==='bank'||(k!=='salud'&&ve(k)):ve(k))).map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')+(ve('comidas')?'<a href="'+(cfg()?.acceso?'dieta.html':'../')+'" data-t="Dieta" aria-label="Ir a Dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Dieta</a>':'');
   const ini=esAtleta()?iniciales():S.config?.iniciales;if(ini)$('#nav').style.setProperty('--ini',JSON.stringify(ini));
@@ -1050,8 +1052,8 @@ document.addEventListener('click',e=>{
   else if(a==='undo'){change(open,c=>{delete c.date;delete c.rep});render();flush();toast('Vuelve a estar como en el plan')}
   else if(a==='choice')keep(l=>{l.choice=v});
   else if(a==='rpe')keep(l=>{l.rpe=+v});
-  else if(a==='done'){keep(l=>{l.done=!l.done;if(l.done)l.skipped=false});flush()}
-  else if(a==='skip'){keep(l=>{l.skipped=!l.skipped;if(l.skipped)l.done=false});flush()}
+  else if(a==='done'){const id=open;keep(l=>{l.done=!l.done;if(l.done)l.skipped=false});flush();celebra(id)}
+  else if(a==='skip'){const id=open;keep(l=>{l.skipped=!l.skipped;if(l.skipped)l.done=false});flush();celebra(id)}
 });
 document.addEventListener('input',e=>{
   const t=e.target;

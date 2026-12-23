@@ -92,6 +92,7 @@ async function loadHome(){
   if(!(await info.json()).private)throw new Error('el repositorio debe ser privado');
   athletes=(await read(HOME(),'entrenos/atletas.json'))?.data||[];
   bank=(await read(HOME(),'entrenos/banco.json'))?.data||[];
+  const g=await api(GRUPO,'');grupo=g.ok&&(await g.json()).private?{reto:(await read(GRUPO,'reto.json'))?.data||null}:null;
   await Promise.all(athletes.map(async a=>{try{a.last=await summary(a)}catch(e){a.error=e.message}}));
 }
 async function summary(a){
@@ -100,7 +101,8 @@ async function summary(a){
   const mon=monday(today()),sun=iso(addD(pd(mon),6));
   const wk=plan.sessions.filter(s=>s.date>=mon&&s.date<=sun);
   const done=Object.values(logs).filter(l=>l.done).map(l=>l.date).sort();
-  return {week:wk.length,done:wk.filter(s=>logs[s.id]?.done).length,lastDone:done[done.length-1]||null};
+  const msgs=(await read(a.repo,'entrenos/mensajes.json'))?.data||[];
+  return {nuevos:msgs.filter(m=>!m.respuesta).length,week:wk.length,done:wk.filter(s=>logs[s.id]?.done).length,lastDone:done[done.length-1]||null};
 }
 async function readLogs(repo){
   const r=await api(repo,'/contents/entrenos/registros');if(r.status===404)return {};if(!r.ok)throw fail(r);
@@ -111,8 +113,9 @@ async function readLogs(repo){
 async function openAthlete(a){
   const [plan,logs,moves,conf,dir]=await Promise.all([read(a.repo,'entrenos/plan.json'),readLogs(a.repo),read(a.repo,'entrenos/cambios.json'),read(a.repo,'entrenos/config.json'),api(a.repo,'/contents/dietas')]);
   const perfil=(await read(a.repo,'entrenos/perfil.json'))?.data||{};
+  const msgs=(await read(a.repo,'entrenos/mensajes.json'))?.data||[];
   const pdfs=dir.ok?(await dir.json()).filter(f=>f.name.endsWith('.pdf')).sort((x,y)=>y.name.localeCompare(x.name)):[];
-  A=a;D={perfil,pdfs,plan:plan?.data||emptyPlan(),logs,moves:moves?.data||{},config:conf?.data||{secciones:{reloj:false,salud:false,comidas:false}}};
+  A=a;D={msgs,perfil,pdfs,plan:plan?.data||emptyPlan(),logs,moves:moves?.data||{},config:conf?.data||{secciones:{reloj:false,salud:false,comidas:false}}};
   view='athlete';week=monday(today());render();
 }
 // lo que el atleta ha movido o sustituido por su cuenta, encima del plan
@@ -165,9 +168,18 @@ function vSetup(){
   return `<h1>Entrenador</h1><p class="sub">Conecta con un token tuyo que tenga acceso a tu repositorio y a los de tus atletas. Se guarda solo en este dispositivo.</p>
   <form class="card" id="setup"><label>Usuario de GitHub<input type="text" id="s-o" autocapitalize="off" autocomplete="username" value="${esc(c.owner)}"></label><label>Tu repositorio de datos<input type="text" id="s-r" autocapitalize="off" value="${esc(c.repo)}"></label><label>Token<input type="password" id="s-t" autocomplete="current-password"></label><button class="btn">Conectar</button></form>`;
 }
+// reto del mes, en el repositorio común del equipo
+const GRUPO='entrenos-grupo';
+let grupo=null;
+function vGrupo(){
+  if(!grupo)return '<p class="sub" style="margin:8px 0">Muro del equipo sin activar: crea el repositorio privado entrenos-grupo (ver la guía).</p>';
+  const r=grupo.reto||{};
+  return `<details class="card"><summary><h3>Reto del mes</h3><div class="sub">${r.mes===today().slice(0,7)?esc(r.titulo+' · '+r.meta+' '+r.unidad):'Sin reto este mes'}</div></summary><form id="reto" style="margin-top:12px"><label>Título<input type="text" id="rt-t" value="${esc(r.titulo||'')}" placeholder="100 km entre todos"></label><label>Meta<input type="text" inputmode="numeric" id="rt-m" value="${esc(r.meta||'')}"></label><label>Se cuenta en<select id="rt-u"><option value="sesiones">sesiones</option><option value="km" ${r.unidad==='km'?'selected':''}>km</option></select></label><button class="btn">Publicar reto</button></form></details>`;
+}
 function vList(){
-  return `<h1>Atletas</h1>${athletes.map((a,i)=>`<button class="card tap" data-a="open" data-v="${i}"><div class="row"><div class="grow"><h3>${esc(a.name)}</h3><div class="sub">${a.error?esc('No se puede leer: '+a.error):a.last?`Esta semana ${a.last.done}/${a.last.week} hechas · último registro ${a.last.lastDone?short(a.last.lastDone):'ninguno'}`:''}</div></div><span>›</span></div></button>`).join('')||'<div class="card sub">Todavía no hay atletas.</div>'}
+  return `<h1>Atletas</h1>${athletes.map((a,i)=>`<button class="card tap" data-a="open" data-v="${i}"><div class="row"><div class="grow"><h3>${esc(a.name)}${a.last?.nuevos?` <span class="tag late">${a.last.nuevos} mensaje${a.last.nuevos>1?'s':''}</span>`:''}</h3><div class="sub">${a.error?esc('No se puede leer: '+a.error):a.last?`Esta semana ${a.last.done}/${a.last.week} hechas · último registro ${a.last.lastDone?short(a.last.lastDone):'ninguno'}`:''}</div></div><span>›</span></div></button>`).join('')||'<div class="card sub">Todavía no hay atletas.</div>'}
   <details class="card"><summary><h3>Añadir atleta</h3></summary><form id="new" style="margin-top:12px"><label>Nombre<input type="text" id="n-n"></label><label>Repositorio privado (ya creado en tu GitHub)<input type="text" id="n-r" autocapitalize="off" placeholder="entrenos-nombre"></label><button class="btn">Añadir</button></form></details>
+  ${vGrupo()}
   <button class="btn ghost" data-a="logout">Desconectar este dispositivo</button>`;
 }
 function vAthlete(){
@@ -175,6 +187,7 @@ function vAthlete(){
   return `<button class="back" data-a="list">‹ Atletas</button><h1>${esc(A.name)}</h1>
   <div class="row"><button class="btn ghost" data-a="week" data-v="-7">‹ Semana</button><div class="grow" style="text-align:center"><b>${short(week)} a ${short(days[6])}</b></div><button class="btn ghost" data-a="week" data-v="7">Semana ›</button></div>
   ${days.map(d=>`<h2>${short(d)}</h2>${all.filter(s=>s.date===d).map(s=>{const l=D.logs[s.id];return `<button class="card tap" data-a="edit" data-v="${esc(s.id)}"><h3>${esc(s.title)}</h3><div style="margin-top:4px">${s.key?'<span class="tag key">CLAVE</span>':''}<span class="tag">${esc(s.kind)}</span>${l?.done?'<span class="tag done">Hecho</span>':l?.skipped?'<span class="tag late">No hecho</span>':d<today()?'<span class="tag late">Sin registrar</span>':''}${s.moved?`<span class="tag late">${s.replaced?'Sustituida':'Movida'} por el atleta</span>`:''}</div></button>`}).join('')}<button class="btn ghost" data-a="add" data-v="${d}">+ Sesión</button>`).join('')}
+  <h2>Mensajes</h2>${[...D.msgs].reverse().slice(0,20).map(m=>`<div class="card"><div class="sub">${esc(m.tema)} · ${short(m.fecha)}</div><p style="white-space:pre-line">${esc(m.texto)}</p>${m.respuesta?`<p class="sub" style="margin-top:6px;white-space:pre-line">Tu respuesta: ${esc(m.respuesta)}</p>`:`<textarea id="r-${esc(m.id)}" rows="2" style="min-height:60px" placeholder="Responder"></textarea><button class="btn ghost" data-a="reply" data-v="${esc(m.id)}">Enviar respuesta</button>`}</div>`).join('')||'<div class="card sub">No ha escrito nada.</div>'}
   <h2>Su perfil</h2><div class="card">${D.perfil.nombre?`<b>${esc(D.perfil.nombre)}</b><br>`:''}${(D.perfil.competiciones||[]).map(c=>`${short(c.d)} · ${esc(c.n)}`).join('<br>')}${(D.perfil.marcas||[]).length?`<div style="margin-top:8px">${[...D.perfil.marcas].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,30).map(m=>`${esc(m.nombre)}: <b>${esc(m.valor)}</b> <span class="sub">${esc(m.tipo)} · ${short(m.fecha)}</span>`).join('<br>')}</div>`:''}${D.perfil.nombre||D.perfil.competiciones?.length||D.perfil.marcas?.length?'':'<span class="sub">No ha rellenado nada todavía.</span>'}</div>
   <h2>Dietas</h2>${D.pdfs.map(f=>`<button class="btn ghost" data-a="pdf" data-v="${esc(f.sha)}" data-n="${esc(f.name)}">Descargar ${esc(f.name)}</button>`).join('')||'<div class="card sub">No ha subido ninguna.</div>'}
   <h2>Qué ve en su app</h2><form class="card" id="secs">${SECS.map(([k,n])=>`<label class="check"><input type="checkbox" name="${k}" ${D.config.secciones?.[k]!==false?'checked':''}>${n}</label>`).join('')}<p class="sub">Hoy y Calendario se ven siempre.</p><button class="btn">Guardar</button></form>
@@ -230,7 +243,11 @@ function startEdit(s,isNew){
 document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target.id;
   run(async()=>{
-    if(f==='setup'){
+    if(f==='reto'){
+      const reto={mes:today().slice(0,7),titulo:$('#rt-t').value.trim(),meta:+$('#rt-m').value,unidad:$('#rt-u').value};
+      if(!reto.titulo||!(reto.meta>0)){toast('Pon título y meta');return}
+      await update(GRUPO,'reto.json',()=>({}),r=>Object.assign(r,reto));grupo.reto=reto;render();toast('Reto publicado');
+    }else if(f==='setup'){
       const c={owner:$('#s-o').value.trim(),repo:$('#s-r').value.trim(),token:$('#s-t').value.trim()};
       if(!c.owner||!c.repo||!c.token){toast('Rellena los tres campos');return}
       localStorage.setItem(GHK,JSON.stringify(c));
@@ -283,6 +300,11 @@ document.addEventListener('click',e=>{
   const a=t.dataset.a,v=t.dataset.v;
   run(async()=>{
     if(a==='open'){access=null;await openAthlete(athletes[+v])}
+    else if(a==='reply'){
+      const texto=$('#r-'+v).value.trim();if(!texto)return;
+      D.msgs=await update(A.repo,'entrenos/mensajes.json',()=>[],l=>{const m=l.find(m=>String(m.id)===v);if(m){m.respuesta=texto;m.fechaResp=Date.now()}});
+      render();toast('Respuesta enviada');
+    }
     else if(a==='pdf'){
       const g=await api(A.repo,'/git/blobs/'+v);if(!g.ok)throw fail(g);
       const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([Uint8Array.from(atob((await g.json()).content.replace(/\n/g,'')),c=>c.charCodeAt(0))],{type:'application/pdf'}));

@@ -101,7 +101,7 @@ document.addEventListener('submit',e=>{
   const v=k=>$('#pf-'+k).value.trim();
   if(id==='f-nombre'){const n=v('nombre');guardaPerfil(p=>p.nombre=n)}
   if(id==='f-comp'){const c={d:v('cd'),n:v('cn')};if(c.d&&c.n)guardaPerfil(p=>p.competiciones.push(c),'Competición añadida')}
-  if(id==='f-marca'){const m={id:Date.now(),tipo:v('mt'),nombre:v('mn'),valor:v('mv'),fecha:v('mf')};if(m.nombre&&m.valor&&m.fecha)guardaPerfil(p=>p.marcas.push(m),'Apuntado')}
+  if(id==='f-marca'){const m={id:Date.now(),tipo:v('mt'),nombre:v('mn'),valor:v('mv'),fecha:v('mf')};if(m.nombre&&m.valor&&m.fecha){const rec=marcaRecord(m);guardaPerfil(p=>p.marcas.push(m),'Apuntado').then(()=>{if(rec)banner(rec)})}}
 });
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-y]');if(!t)return;const a=t.dataset.y,v=t.dataset.v;
