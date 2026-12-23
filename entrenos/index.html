@@ -220,6 +220,10 @@ nav a{flex:1;padding:10px 0 12px;font-size:11px;font-weight:700;color:var(--mute
 details input[type=date],details select{width:100%;margin:6px 0 8px;min-height:44px;font:inherit;font-size:16px;color:#fff;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 select option,select optgroup{color:#fff;background:#1b212c}
 .calact{display:flex;gap:8px;margin:-4px 0 14px}.calact .btn{margin:0;flex:1;font-size:13px;padding:9px 6px}.movebar{border-color:var(--accent)}
+.entrada #nav{display:none}
+.entrada .ent{max-width:420px;margin:0 auto;min-height:80vh;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.entrada .ent h1{text-align:center;font-size:30px;line-height:1.2;margin-bottom:10px}
+.entrada .ent details summary{text-align:center}
 </style>
 </head>
 <body>
@@ -990,7 +994,14 @@ function countUp(root){
     requestAnimationFrame(step);
   });
 }
+// página de entrada: lo primero que ve quien no ha iniciado sesión, sin menú ni nada más
+function vEntrada(){
+  return `<div class="ent"><h1>APP ENTRENOS<br>LOS POLLIS</h1>${vLogin().replace('<h2>Entrar</h2>','')}
+  <details><summary class="sub">Tengo mi propio token</summary>${vToken().replace(/<div class="top">.*?<\/div>/,'').replace(/<h2>Otra app<\/h2>.*$/,'')}</details></div>`;
+}
 function render(){
+  document.body.classList.toggle('entrada',!cfg());
+  if(!cfg()){$('#nav').innerHTML='';$('#view').innerHTML=vEntrada();paint();return}
   document.body.classList.toggle('gym',(!!gym||tab==='timer')&&tab!=='gh');
   $('#view').innerHTML=tab==='subida'&&subida?vSubida():tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='msg'&&esAtleta()?vMensajes():tab==='equipo'&&esAtleta()?vEquipo():tab==='logros'&&esAtleta()?vLogros():tab==='yo'&&esAtleta()?vPerfil():tab==='bank'?(esAtleta()?vMyBank():vBank()):tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
   if(tab==='cal'&&!open&&!gym)$('#view').insertAdjacentHTML('beforeend',botonSubir());
