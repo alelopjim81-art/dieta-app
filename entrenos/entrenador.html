@@ -110,8 +110,9 @@ async function readLogs(repo){
 }
 async function openAthlete(a){
   const [plan,logs,moves,conf,dir]=await Promise.all([read(a.repo,'entrenos/plan.json'),readLogs(a.repo),read(a.repo,'entrenos/cambios.json'),read(a.repo,'entrenos/config.json'),api(a.repo,'/contents/dietas')]);
+  const perfil=(await read(a.repo,'entrenos/perfil.json'))?.data||{};
   const pdfs=dir.ok?(await dir.json()).filter(f=>f.name.endsWith('.pdf')).sort((x,y)=>y.name.localeCompare(x.name)):[];
-  A=a;D={pdfs,plan:plan?.data||emptyPlan(),logs,moves:moves?.data||{},config:conf?.data||{secciones:{reloj:false,salud:false,comidas:false}}};
+  A=a;D={perfil,pdfs,plan:plan?.data||emptyPlan(),logs,moves:moves?.data||{},config:conf?.data||{secciones:{reloj:false,salud:false,comidas:false}}};
   view='athlete';week=monday(today());render();
 }
 // lo que el atleta ha movido o sustituido por su cuenta, encima del plan
@@ -174,6 +175,7 @@ function vAthlete(){
   return `<button class="back" data-a="list">‹ Atletas</button><h1>${esc(A.name)}</h1>
   <div class="row"><button class="btn ghost" data-a="week" data-v="-7">‹ Semana</button><div class="grow" style="text-align:center"><b>${short(week)} a ${short(days[6])}</b></div><button class="btn ghost" data-a="week" data-v="7">Semana ›</button></div>
   ${days.map(d=>`<h2>${short(d)}</h2>${all.filter(s=>s.date===d).map(s=>{const l=D.logs[s.id];return `<button class="card tap" data-a="edit" data-v="${esc(s.id)}"><h3>${esc(s.title)}</h3><div style="margin-top:4px">${s.key?'<span class="tag key">CLAVE</span>':''}<span class="tag">${esc(s.kind)}</span>${l?.done?'<span class="tag done">Hecho</span>':l?.skipped?'<span class="tag late">No hecho</span>':d<today()?'<span class="tag late">Sin registrar</span>':''}${s.moved?`<span class="tag late">${s.replaced?'Sustituida':'Movida'} por el atleta</span>`:''}</div></button>`}).join('')}<button class="btn ghost" data-a="add" data-v="${d}">+ Sesión</button>`).join('')}
+  <h2>Su perfil</h2><div class="card">${D.perfil.nombre?`<b>${esc(D.perfil.nombre)}</b><br>`:''}${(D.perfil.competiciones||[]).map(c=>`${short(c.d)} · ${esc(c.n)}`).join('<br>')}${(D.perfil.marcas||[]).length?`<div style="margin-top:8px">${[...D.perfil.marcas].sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,30).map(m=>`${esc(m.nombre)}: <b>${esc(m.valor)}</b> <span class="sub">${esc(m.tipo)} · ${short(m.fecha)}</span>`).join('<br>')}</div>`:''}${D.perfil.nombre||D.perfil.competiciones?.length||D.perfil.marcas?.length?'':'<span class="sub">No ha rellenado nada todavía.</span>'}</div>
   <h2>Dietas</h2>${D.pdfs.map(f=>`<button class="btn ghost" data-a="pdf" data-v="${esc(f.sha)}" data-n="${esc(f.name)}">Descargar ${esc(f.name)}</button>`).join('')||'<div class="card sub">No ha subido ninguna.</div>'}
   <h2>Qué ve en su app</h2><form class="card" id="secs">${SECS.map(([k,n])=>`<label class="check"><input type="checkbox" name="${k}" ${D.config.secciones?.[k]!==false?'checked':''}>${n}</label>`).join('')}<p class="sub">Hoy y Calendario se ven siempre.</p><button class="btn">Guardar</button></form>
   <h2>Acceso</h2><form class="card" id="acc"><p class="sub" style="margin-bottom:10px">Genera su usuario y contraseña. El token tiene que ser uno que solo abra <code>${esc(A.repo)}</code>.</p><label>Usuario<input type="text" id="a-u" autocapitalize="off" value="${esc(A.user||A.name.toLowerCase().split(' ')[0])}"></label><label>Token del atleta<input type="password" id="a-t" autocomplete="off"></label><button class="btn">Generar acceso</button></form>

@@ -101,6 +101,8 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
 details.card summary{list-style:none;cursor:pointer}details.card summary::-webkit-details-marker{display:none}
 .res{white-space:pre-line;font-size:14px;margin-top:8px;overflow-wrap:anywhere}
 input[type=search]{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px;font-size:16px}
+#view label input[type=date],#view label select{display:block;width:100%;margin-top:4px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:inherit;border-radius:10px;padding:10px;font:inherit;font-size:16px}
+select option{color:#000}
 .gtop{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .prog{display:flex;gap:4px;margin-bottom:14px}.prog i{flex:1;height:5px;border-radius:9px;background:var(--line)}.prog i.on{background:var(--accent)}
 .gnav{display:flex;gap:8px;margin-top:14px}
@@ -226,6 +228,8 @@ select option,select optgroup{color:#fff;background:#1b212c}
 <nav id="nav"></nav>
 <div id="rest" role="timer"></div>
 <script src="acceso.js"></script>
+<script src="lector-entreno.js"></script>
+<script src="perfil.js"></script>
 <script>
 const GHK='planificador-gh', LS='entrenos-v1';
 const $=s=>document.querySelector(s);
@@ -292,6 +296,7 @@ async function connect(){
     if(!(await info.json()).private)throw new Error('el repositorio debe ser privado');
     const p=await readJson('entrenos/plan.json');if(p)S.plan=p.data;
     const cf=await readJson('entrenos/config.json');S.config=cf?cf.data:null;
+    if(esAtleta())await loadPerfil();
     const r=await api('/contents/entrenos/registros');
     if(r.ok){
       const files=(await r.json()).filter(f=>f.name.endsWith('.json'));
@@ -420,7 +425,7 @@ function vCal(){
   }
   const day=ss.filter(x=>x.date===sel),past=S.hist.filter(h=>h.date===sel),w=S.plan.weeks[monday(sel)];
   const top=header('Calendario')+seg('ctab',cTab,[['mes','Mes'],['comp','Competiciones']]);
-  const mm=ss.filter(x=>x.date.startsWith(month)),nx=(S.plan.events||[]).find(e=>e.d>=today());
+  const mm=ss.filter(x=>x.date.startsWith(month)),nx=events().find(e=>e.d>=today());
   const cab=top+hero(`${mm.length} sesiones este mes.`,nx?`${Math.round((pd(nx.d)-pd(today()))/864e5)} días para competir.`:'',[`${mm.filter(x=>x.key).length} claves`,`${mm.filter(x=>S.logs[x.id]?.done).length} hechas`,nx&&esc(nx.n)]);
   if(cTab==='comp')return cab+(timeline()||'<div class="card empty">Sin competiciones.</div>');
   return cab+moveBar()+`<div class="card"><div class="row" style="margin-bottom:8px"><button class="back" data-a="month" data-v="-1">‹</button><h3 class="grow" style="text-align:center">${MONTHS[m-1]} ${y}</h3><button class="back" data-a="month" data-v="1">›</button></div>
@@ -536,7 +541,7 @@ function feelCard(){
   return `<div class="card">${row('sleep','Sueño',['Mal','Normal','Bien'])}${row('legs','Piernas',['Cargadas','Normales','Frescas'])}${low?'<div class="sub" style="color:var(--warn)">Día justo: cumple la sesión, pero baja el peso o el ritmo y no busques marcas.</div>':''}</div>`;
 }
 function eventsCard(){
-  const t=today(),ev=(S.plan.events||[]).filter(e=>e.d>=t);
+  const t=today(),ev=events().filter(e=>e.d>=t);
   return ev.length?'<div class="card"><ul class="lines">'+ev.map(e=>`<li><div class="row"><span class="grow">${esc(e.n)}<br><span class="sub">${short(e.d)} ${e.d.slice(0,4)}${e.tbc?' · por confirmar':''}</span></span><span class="tag">${Math.round((pd(e.d)-pd(t))/864e5)} días</span></div></li>`).join('')+'</ul></div>':'';
 }
 /* ---------- cronómetro ---------- */
@@ -690,7 +695,7 @@ function vHoy(){
   if(next.length)h+='<h2>Siguiente</h2>'+next.slice(0,wide?2:1).map(sessionRow).join('');
   if(wide)h+='<h2>Tu semana</h2>'+weekCard()+eventsCard();
   if(S.salud)h+='<h2>Lo último</h2>'+lastCard('w2')+volCard('w2');
-  return h+'<button class="btn ghost" data-a="timer">⏱ Cronómetro</button>';
+  return h+'<button class="btn ghost" data-a="timer">⏱ Cronómetro</button>'+botonSubir();
 }
 function vProg(){
   const names=[...new Set(Object.values(S.logs).flatMap(l=>Object.keys(l.sets||{})))];
@@ -781,6 +786,45 @@ function sumBlocks(s,l,bs){
   let h='',f=[];const out=()=>{if(f.length)h+=`<div class="card"><h3>Fuerza</h3><ul class="lines">${f.map(b=>`<li><b>${esc(b.name)}</b><br><span class="sub">${esc(b.scheme||'')}</span></li>`).join('')}</ul></div>`;f=[]};
   bs.forEach(b=>{if(b.t==='lift')f.push(b);else{out();h+=vBlock(s,l,b.t==='run'?{...b,splits:0}:b)}});out();return h;
 }
+/* ---------- subir un entreno en PDF ---------- */
+let subida=null;
+const botonSubir=()=>cfg()?'<label class="btn ghost" style="margin-top:8px;text-align:center;cursor:pointer">Subir entreno en PDF<input type="file" id="pdfentreno" accept="application/pdf" hidden style="display:none"></label>':'';
+function vSubida(){
+  return `<div class="top"><button class="back" data-a="subno">‹ Cancelar</button></div><h1>Revisa el entreno</h1><p class="sub" style="margin:6px 0 14px">Comprueba fecha, título y contenido antes de guardar.</p>
+  <form id="subform">${subida.map((s,i)=>`<div class="card"><label>Fecha<input type="date" id="su-d${i}" value="${esc(s.date||today())}" required></label><label>Título<input type="text" id="su-t${i}" value="${esc(s.title)}" required></label><label>Tipo<select id="su-k${i}">${TIPOS.map(k=>`<option ${k===s.kind?'selected':''}>${k}</option>`).join('')}</select></label><label>Contenido<textarea id="su-c${i}" rows="14">${esc(secATexto(s.sec))}</textarea></label></div>`).join('')}<button class="btn" type="submit">Guardar</button></form>`;
+}
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='pdfentreno'||!e.target.files[0])return;
+  const f=e.target.files[0];
+  try{
+    if(f.size>8e6)throw new Error('El PDF pesa demasiado');
+    toast('Leyendo el PDF…');
+    const r=await leerEntreno(await f.arrayBuffer());
+    if(!r.length)throw new Error('Ese PDF no tiene texto que se pueda leer');
+    subida=r;open=null;tab='subida';render();scrollTo(0,0);
+  }catch(x){toast(x.message||'No he podido leer el PDF')}
+});
+async function guardarSubida(){
+  const nuevas=subida.map((s,i)=>{
+    const date=$('#su-d'+i).value,title=$('#su-t'+i).value.trim(),kind=$('#su-k'+i).value,sec=textoASec($('#su-c'+i).value);
+    return {date,kind,title,key:false,note:'',origen:'pdf',desc:{title:s.sub||title,sec},blocks:bloquesDe(sec)};
+  });
+  toast('Guardando…');
+  try{
+    const cur=await readJson('entrenos/plan.json'),plan=cur?cur.data:{sessions:[],weeks:{},events:[],minRuns:0};
+    for(const s of nuevas){
+      const igual=plan.sessions.findIndex(x=>x.date===s.date&&x.title===s.title);
+      if(igual>=0){if(!confirm('Ya tienes «'+s.title+'» ese día. ¿Sustituirla?'))continue;plan.sessions[igual]={...s,id:plan.sessions[igual].id}}
+      else{let id=s.date,n=2;while(plan.sessions.some(x=>x.id===id)||S.logs[id])id=s.date+'-'+n++;plan.sessions.push({id,...s})}
+    }
+    plan.sessions.sort((a,b)=>a.date.localeCompare(b.date));
+    await writeJson('entrenos/plan.json',plan);
+    S.plan=plan;save();subida=null;tab='cal';sel=nuevas[0].date;month=nuevas[0].date.slice(0,7);render();scrollTo(0,0);toast('Entreno guardado');
+  }catch(x){toast('No se ha guardado: '+x.message)}
+}
+document.addEventListener('submit',e=>{if(e.target.id==='subform'){e.preventDefault();guardarSubida()}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-a="subno"]')){subida=null;tab='hoy';render()}});
+
 function vLogin(){
   return `<h2>Entrar</h2><form class="card" id="loginform" autocomplete="on"><label>Usuario<input type="text" id="lg-u" name="username" autocapitalize="off" autocorrect="off" autocomplete="username"></label><label>Contraseña<input type="password" id="lg-p" name="password" autocomplete="current-password"></label><button class="btn" type="submit">Entrar</button></form>`;
 }
@@ -810,7 +854,7 @@ function vToken(){
   
   ${cfg()?'<button class="btn ghost" data-a="ghpull">Actualizar ahora</button>':''}<h2>Otra app</h2><a class="btn ghost" href="../">Abrir la app de dietas</a>`;
 }
-const ICON={salud:'<path d="M3 12h4l2-6 4 12 2-6h6"/>',hoy:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',cal:'<path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/>',bank:'<path d="M4 4h16v5H4zM5 9v11h14V9M10 13h4"/>',prog:'<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>'};
+const ICON={yo:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6"/>',salud:'<path d="M3 12h4l2-6 4 12 2-6h6"/>',hoy:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',cal:'<path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/>',bank:'<path d="M4 4h16v5H4zM5 9v11h14V9M10 13h4"/>',prog:'<path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/>'};
 /* ---------- fondo y movimiento ---------- */
 // Las fotos viven en la carpeta fotos/ del repositorio privado, nunca en este.
 let photos=[],spots=[],shown='';
@@ -911,7 +955,7 @@ function vSalud(){
 function timeline(){
   const t=today(),ph=[];
   Object.entries(S.plan.weeks||{}).sort().forEach(([d,w])=>{ph.push({d,end:iso(addD(pd(d),6)),n:w.title})});
-  const items=[...ph.filter(p=>p.end>=t).map(p=>({d:p.d,end:p.end,n:p.n})),...(S.plan.events||[]).filter(e=>e.d>=t).map(e=>({d:e.d,n:e.n,race:true,tbc:e.tbc}))].sort((a,b)=>a.d.localeCompare(b.d)||(a.race?1:-1));
+  const items=[...ph.filter(p=>p.end>=t).map(p=>({d:p.d,end:p.end,n:p.n})),...events().filter(e=>e.d>=t).map(e=>({d:e.d,n:e.n,race:true,tbc:e.tbc}))].sort((a,b)=>a.d.localeCompare(b.d)||(a.race?1:-1));
   if(!items.length)return '<div class="card empty">Sin competiciones cargadas.</div>';
   return '<div class="card tl">'+items.map(i=>{const now=!i.race&&i.d<=t&&i.end>=t,left=Math.round((pd(i.d)-pd(t))/864e5);
     return `<div class="tli ${i.race?'race':''} ${now?'now':''}"><i></i><div class="grow"><b>${esc(i.n)}</b><div class="sub">${short(i.d)}${i.race?' '+i.d.slice(0,4):' al '+short(i.end)}${i.tbc?' · por confirmar':''}</div></div>${i.race?`<span class="tag key">${left} días</span>`:now?'<span class="tag done">Esta semana</span>':''}</div>`}).join('')+'</div>';
@@ -940,9 +984,10 @@ function countUp(root){
 }
 function render(){
   document.body.classList.toggle('gym',(!!gym||tab==='timer')&&tab!=='gh');
-  $('#view').innerHTML=tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='bank'?vBank():tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
-  $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso']].filter(([k])=>ve(k)).map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')+(ve('comidas')?'<a href="'+(cfg()?.acceso?'dieta.html':'../')+'" data-t="Dieta" aria-label="Ir a Dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Dieta</a>':'');
-  const ini=S.config?.iniciales;if(ini)$('#nav').style.setProperty('--ini',JSON.stringify(ini));
+  $('#view').innerHTML=tab==='subida'&&subida?vSubida():tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='yo'&&esAtleta()?vPerfil():tab==='bank'?(esAtleta()?vMyBank():vBank()):tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
+  if(tab==='cal'&&!open&&!gym)$('#view').insertAdjacentHTML('beforeend',botonSubir());
+  $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso'],...(esAtleta()?[['yo','Perfil']]:[])].filter(([k])=>k==='yo'||(esAtleta()?k==='bank'||(k!=='salud'&&ve(k)):ve(k))).map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')+(ve('comidas')?'<a href="'+(cfg()?.acceso?'dieta.html':'../')+'" data-t="Dieta" aria-label="Ir a Dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Dieta</a>':'');
+  const ini=esAtleta()?iniciales():S.config?.iniciales;if(ini)$('#nav').style.setProperty('--ini',JSON.stringify(ini));
   paint();animate();if($('#view').classList.contains('enter'))countUp($('#view'));
 }
 let prev='hoy',listY=0;
