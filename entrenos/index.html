@@ -755,7 +755,7 @@ function vSession(){
   const l=logOf(s.id);
   let h=`<div class="top"><button class="back" data-a="back">‹ Volver</button><button class="sync ${sync[0]}" data-a="gh">${esc(syncText())}</button></div>
   <h1 style="font-size:23px">${esc(s.title)}</h1><div style="margin:8px 0 14px">${s.key?'<span class="tag key">CLAVE</span>':''}<span class="tag">${DW[pd(s.date).getDay()]} ${short(s.date)}</span><span class="tag">${esc(s.kind)}</span>${statusTag(s)}</div>`;
-  h+=seg('stab',sTab,[['plan','Entreno'],['reg','Registrar'],['reloj','Reloj'],['com','Comidas']].filter(([k])=>k==='reloj'?ve('reloj'):k==='com'?ve('comidas'):true));
+  h+=seg('stab',sTab,[['plan','Entreno'],['reg','Registrar'],['reloj','Reloj'],['com','Comidas']].filter(([k])=>k==='reloj'?ve('reloj'):k==='com'?ve('comidas')&&!cfg()?.acceso:true));
   if(sTab==='com')return h+mealsCard(s.date);
   if(sTab==='reloj')return h+(vWatch(s,l)||'<div class="card empty">Los datos del reloj aparecerán aquí después del entreno.</div>');
   if(sTab==='plan'){
@@ -941,7 +941,7 @@ function countUp(root){
 function render(){
   document.body.classList.toggle('gym',(!!gym||tab==='timer')&&tab!=='gh');
   $('#view').innerHTML=tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='bank'?vBank():tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
-  $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso']].filter(([k])=>ve(k)).map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')+(ve('comidas')?'<a href="../" data-t="Dieta" aria-label="Ir a Dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Dieta</a>':'');
+  $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso']].filter(([k])=>ve(k)).map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')+(ve('comidas')?'<a href="'+(cfg()?.acceso?'dieta.html':'../')+'" data-t="Dieta" aria-label="Ir a Dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Dieta</a>':'');
   const ini=S.config?.iniciales;if(ini)$('#nav').style.setProperty('--ini',JSON.stringify(ini));
   paint();animate();if($('#view').classList.contains('enter'))countUp($('#view'));
 }
