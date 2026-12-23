@@ -229,6 +229,7 @@ select option,select optgroup{color:#fff;background:#1b212c}
 <div id="rest" role="timer"></div>
 <script src="acceso.js"></script>
 <script src="lector-entreno.js"></script>
+<script src="extras.js"></script>
 <script src="perfil.js"></script>
 <script src="social.js"></script>
 <script>
@@ -364,7 +365,8 @@ function touch(id,fn){
   const l=S.logs[id]||{id,sets:{},splits:{}};fn(l);l.date=byId(id)?.date;l.title=byId(id)?.title;l.updated=Date.now();
   S.logs[id]=l;S.pending[id]=1;save();clearTimeout(timer);timer=setTimeout(flush,2500);
 }
-const blocksOf=(s,l)=>[...(s.blocks||[]),...(s.choices?((s.choices.find(c=>c.id===l.choice)||{}).blocks||[]):[]),...(s.after||[])];
+const personales=b=>esAtleta()?exPersonaliza(b,PERFIL.marcas):b||[];
+const blocksOf=(s,l)=>{const b=[...(s.blocks||[]),...(s.choices?((s.choices.find(c=>c.id===l.choice)||{}).blocks||[]):[]),...(s.after||[])];return esAtleta()?exPersonaliza(b,PERFIL.marcas):b};
 function history(name,skip){
   return Object.values(S.logs).filter(l=>l.id!==skip&&l.sets&&l.sets[name]).map(l=>({date:l.date,sets:l.sets[name].filter(x=>x&&x.ok)})).filter(h=>h.sets.length).sort((a,b)=>b.date.localeCompare(a.date));
 }
@@ -768,13 +770,13 @@ function vSession(){
   if(sTab==='plan'){
     h+=changeCard(s);
     if(s.note)h+=`<div class="card sub">${esc(s.note)}</div>`;
-    h+=s.desc?vDesc(s.desc):sumBlocks(s,l,s.blocks||[]);
+    h+=s.desc?vDesc(s.desc):sumBlocks(s,l,personales(s.blocks));
     if(s.choices)h+=`<h2>Opciones</h2>`+s.choices.map(c=>`<details class="card"><summary><h3>${esc(c.label)}</h3>${c.when?`<div class="sub">${esc(c.when)}</div>`:''}</summary>${sumBlocks(s,l,c.blocks)}</details>`).join('');
     if(!s.desc)h+=sumBlocks(s,l,s.after||[]);
     return h+`<button class="btn" data-a="gym">▶ Empezar paso a paso</button><button class="btn ghost" data-a="pdf" style="margin-top:8px">Compartir en PDF</button>`;
   }
   if(ve('reloj'))h+=watchSummary(s);
-  (s.blocks||[]).forEach(b=>h+=vBlock(s,l,b));
+  personales(s.blocks).forEach(b=>h+=vBlock(s,l,b));
   if(s.choices){
     h+=`<h2>${esc(s.pick||'Elige')}</h2><div class="seg">${s.choices.map(c=>`<button data-a="choice" data-v="${esc(c.id)}" aria-pressed="${l.choice===c.id}">${esc(c.label)}</button>`).join('')}</div>`;
     const c=s.choices.find(c=>c.id===l.choice);
@@ -986,7 +988,7 @@ function countUp(root){
 }
 function render(){
   document.body.classList.toggle('gym',(!!gym||tab==='timer')&&tab!=='gh');
-  $('#view').innerHTML=tab==='subida'&&subida?vSubida():tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='msg'&&esAtleta()?vMensajes():tab==='equipo'&&esAtleta()?vEquipo():tab==='yo'&&esAtleta()?vPerfil():tab==='bank'?(esAtleta()?vMyBank():vBank()):tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
+  $('#view').innerHTML=tab==='subida'&&subida?vSubida():tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='msg'&&esAtleta()?vMensajes():tab==='equipo'&&esAtleta()?vEquipo():tab==='logros'&&esAtleta()?vLogros():tab==='yo'&&esAtleta()?vPerfil():tab==='bank'?(esAtleta()?vMyBank():vBank()):tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
   if(tab==='cal'&&!open&&!gym)$('#view').insertAdjacentHTML('beforeend',botonSubir());
   $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso'],...(esAtleta()?[['yo','Perfil']]:[])].filter(([k])=>k==='yo'||(esAtleta()?k==='bank'||(k!=='salud'&&ve(k)):ve(k))).map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')+(ve('comidas')?'<a href="'+(cfg()?.acceso?'dieta.html':'../')+'" data-t="Dieta" aria-label="Ir a Dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Dieta</a>':'');
   const ini=esAtleta()?iniciales():S.config?.iniciales;if(ini)$('#nav').style.setProperty('--ini',JSON.stringify(ini));

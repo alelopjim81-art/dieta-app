@@ -181,19 +181,48 @@ function vBanco(){
   <form class="card" id="propia"><h2>Añadir comida tuya</h2><label>Comida<select id="pr-c">${ORDEN.map(c=>`<option>${c}</option>`).join('')}</select></label><label>Alimentos y cantidades<textarea id="pr-t" required placeholder="80 gr de arroz, 150 gr de pollo"></textarea></label><button class="btn primary" style="margin-top:0">Guardar en el banco</button></form>
   ${ORDEN.map(c=>{const de=lista.filter(o=>o.comida===c);return de.length?`<div class="card"><h2>${c} · ${de.length}</h2>${de.map(o=>{const e=estimar(o.texto);return `<div class="opt">${o.texto.map(esc).join('<br>')}<span class="k">${e.kcal?'≈ '+fmt(e.kcal)+' kcal · ':''}${esc(o.origen)}</span>${o.i!=null?`<button class="btn" data-a="quitar" data-v="${o.i}">Borrar</button>`:''}</div>`}).join('')}</div>`:''}).join('')}`;
 }
+// lista de la compra: suma las cantidades de lo elegido en la semana
+let semanaCompra=0;
+const lunesCompra=()=>addDays(today(),-((pd(today()).getDay()+6)%7)+7*semanaCompra);
+function compra(lunes){
+  const m=new Map();
+  for(let i=0;i<7;i++)for(const o of Object.values(dias[addDays(lunes,i)]||{}))for(const linea of o.texto)for(const trozo of linea.split(/\s\+\s|,\s+(?=\d)/)){
+    const x=trozo.trim().replace(/^[-•·]\s*/,'').replace(/\.$/,'');if(!x)continue;
+    const r=/^(\d+(?:[.,]\d+)?)\s*(gr?\b|gramos\b|kg\b|ml\b|l\b|uds?\b\.?|unidad(?:es)?\b)?\s*(?:de\s+)?(.+)$/i.exec(x);
+    let cant=r?+r[1].replace(',','.'):null,u=(r?.[2]||'').toLowerCase().replace('.',''),nom=r?r[3]:x;
+    u=/^(g|gr|gramos)$/.test(u)?'g':/^(ud|uds|unidad|unidades)$/.test(u)?'':u;
+    if(u==='kg'){cant*=1000;u='g'}if(u==='l'){cant*=1000;u='ml'}
+    const k=(cant==null?'x':u)+'|'+nom.toLowerCase().replace(/\s+/g,' ');
+    const y=m.get(k)||{k,nom,u,cant:0,veces:0};if(cant!=null)y.cant+=cant;y.veces++;m.set(k,y);
+  }
+  return [...m.values()].sort((a,b)=>a.nom.localeCompare(b.nom,'es'));
+}
+const marcadas=l=>{try{return JSON.parse(localStorage.getItem('compra-'+l)||'[]')}catch(e){return []}};
+function vCompra(){
+  const l=lunesCompra(),lista=compra(l),ok=marcadas(l);
+  const cantidad=y=>y.u==='g'&&y.cant>=1000?String(Math.round(y.cant/10)/100).replace('.',',')+' kg':y.cant?Math.round(y.cant*10)/10+(y.u?' '+y.u:''):y.veces>1?'× '+y.veces:'';
+  return `<h1>Lista de la compra</h1><div class="sub" style="margin-bottom:10px">Semana del ${dmy(l)} al ${dmy(addDays(l,6))}, según las comidas que hayas elegido.</div>
+  <button class="btn" data-a="semcompra" style="margin:0 0 12px">${semanaCompra?'Ver esta semana':'Ver la semana que viene'}</button>
+  <div class="card">${lista.map(y=>`<label style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><input type="checkbox" class="chk" data-k="${esc(y.k)}" ${ok.includes(y.k)?'checked':''} style="width:auto;margin:0"><span style="flex:1;${ok.includes(y.k)?'text-decoration:line-through;opacity:.55':''}">${esc(y.nom)}</span><b>${cantidad(y)}</b></label>`).join('')||'Elige comidas en los días de esa semana y aquí saldrá lo que necesitas.'}</div>`;
+}
 const subir=()=>`<label class="btn primary">Subir dieta en PDF<input type="file" id="file" accept="application/pdf" hidden></label>`;
 function vArchivos(){
   return `<h1>Mis dietas</h1>${subir()}<div style="height:12px"></div>
   ${diets.map(d=>`<div class="card"><h2>Dieta del ${dmy(d.fecha)}</h2><button class="btn" data-a="pdf" data-v="${esc(d.fecha)}" style="margin-top:0">Descargar el PDF</button></div>`).join('')||'<div class="card">Todavía no hay ninguna.</div>'}`;
 }
-const ICON={dia:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',files:'M6 3h9l4 4v14H6zM14 3v5h5',bank:'M4 4h16v5H4zM5 9v11h14V9M10 13h4',gym:'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'};
+const ICON={dia:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',files:'M6 3h9l4 4v14H6zM14 3v5h5',bank:'M4 4h16v5H4zM5 9v11h14V9M10 13h4',compra:'M3 4h3l2 11h11l2-8H7M9 20h.01M18 20h.01',gym:'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12'};
 const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 function render(){
   if(!cfg()){$('#view').innerHTML='<a class="back" href="./">‹ Entrenos</a><h1 style="margin-top:8px">Dieta</h1><div class="card" style="margin-top:12px">Entra primero con tu usuario y contraseña en la app de entrenos.</div>';return}
-  $('#view').innerHTML=draft?vDraft():tab==='files'?vArchivos():tab==='bank'?vBanco():vDia();
-  $('#nav').innerHTML=`<button data-a="tab" data-v="dia" aria-selected="${tab==='dia'}">${svg('dia')}Dieta</button><button data-a="tab" data-v="bank" aria-selected="${tab==='bank'}">${svg('bank')}Banco</button><button data-a="tab" data-v="files" aria-selected="${tab==='files'}">${svg('files')}PDF</button><a href="./">${svg('gym')}Entrenos</a>`;
+  $('#view').innerHTML=draft?vDraft():tab==='files'?vArchivos():tab==='bank'?vBanco():tab==='compra'?vCompra():vDia();
+  $('#nav').innerHTML=`<button data-a="tab" data-v="dia" aria-selected="${tab==='dia'}">${svg('dia')}Dieta</button><button data-a="tab" data-v="bank" aria-selected="${tab==='bank'}">${svg('bank')}Banco</button><button data-a="tab" data-v="files" aria-selected="${tab==='files'}">${svg('files')}PDF</button><button data-a="tab" data-v="compra" aria-selected="${tab==='compra'}">${svg('compra')}Compra</button><a href="./">${svg('gym')}Entrenos</a>`;
 }
 
+document.addEventListener('change',e=>{
+  if(!e.target.classList?.contains('chk'))return;
+  const l=lunesCompra(),s=new Set(marcadas(l));s[e.target.checked?'add':'delete'](e.target.dataset.k);
+  localStorage.setItem('compra-'+l,JSON.stringify([...s]));render();
+});
 document.addEventListener('change',e=>{
   if(e.target.id!=='file'||!e.target.files[0])return;
   const file=e.target.files[0];
@@ -233,6 +262,7 @@ document.addEventListener('click',e=>{
   const a=t.dataset.a,v=t.dataset.v;
   if(a==='cancel'){draft=null;render()}
   else if(a==='tab'){tab=v;draft=null;render();scrollTo(0,0)}
+  else if(a==='semcompra'){semanaCompra=1-semanaCompra;render()}
   else if(a==='day'){day=v;otra=null;render()}
   else if(a==='pdf')run(()=>openPdf(v));
   else if(a==='otra'){otra=otra===t.dataset.c?null:t.dataset.c;const y=scrollY;render();scrollTo(0,y)}

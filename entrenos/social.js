@@ -20,7 +20,20 @@ function saludo(){
   const datos=[sem.length?(ok===sem.length?`Semana completa: ${ok} de ${sem.length}`:`Llevas ${ok} de ${sem.length} esta semana`):'',r>1?`${r} semanas seguidas entrenando`:'',ev?`${Math.round((pd(ev.d)-pd(t))/864e5)} días para ${ev.n}`:''].filter(Boolean);
   const nuevas=respuestasNuevas();
   return `<div class="card"><h3>${esc(frase)}</h3>${datos.length?`<div class="sub" style="margin-top:4px">${esc(datos.join(' · '))}</div>`:''}
-  <div class="row" style="margin-top:10px"><button class="btn ghost" style="margin:0" data-s="msg">Mensajes${nuevas?' ('+nuevas+')':''}</button>${equipoOk?'<button class="btn ghost" style="margin:0" data-s="equipo">Equipo</button>':''}</div></div>`;
+  <div class="row" style="margin-top:10px"><button class="btn ghost" style="margin:0" data-s="logros">Logros</button><button class="btn ghost" style="margin:0" data-s="msg">Mensajes${nuevas?' ('+nuevas+')':''}</button>${equipoOk?'<button class="btn ghost" style="margin:0" data-s="equipo">Equipo</button>':''}</div></div>`+(pd(t).getDay()===0?vResumen():'');
+}
+// resumen de la semana: sale solo los domingos y está siempre en Logros
+function vResumen(){
+  const r=exResumen(sessions(),S.logs,PERFIL.marcas,monday(today()));
+  return `<div class="card"><h3>Tu semana, ${esc(nombre())}</h3><div class="knum">${r.hechas}<small>de ${r.total} sesiones</small></div>
+  <div class="sub">${[r.rpe?'Esfuerzo medio '+r.rpe:'',r.records.length?'Récords: '+r.records.map(m=>esc(m.nombre+' '+m.valor)).join(', '):''].filter(Boolean).join(' · ')}</div>
+  ${r.proxima.length?`<h2>La semana que viene</h2>${r.proxima.map(s=>`<div class="sub">${short(s.date)} · ${esc(s.title)}</div>`).join('')}`:''}</div>`;
+}
+function vLogros(){
+  const l=exLogros(sessions(),S.logs,PERFIL.marcas);
+  return `<button class="back" data-s="hoy">‹ Volver</button><h1>Logros</h1>${vResumen()}
+  <div class="card">${l.map(x=>`<div class="row" style="margin-bottom:8px"><span class="grow" style="opacity:${x.ok?1:.6}">${x.ok?'★':'☆'} ${x.t}</span><span class="tag${x.ok?' done':''}">${x.ok?'Conseguido':x.v+' de '+x.m}</span></div>`).join('')}</div>
+  <h2>Tus gráficas</h2>${exGraficas(PERFIL.marcas)||'<div class="card sub">Apunta marcas o tu peso en Perfil para ver la evolución.</div>'}`;
 }
 function banner(texto){
   document.querySelectorAll('.toast').forEach(e=>e.remove());
@@ -140,6 +153,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-s]');if(!t||!esAtleta())return;const a=t.dataset.s;
   if(a==='hoy'){tab='hoy';render();scrollTo(0,0)}
   else if(a==='msg'){tab='msg';open=null;localStorage.setItem('msg-visto',Date.now());render();scrollTo(0,0)}
+  else if(a==='logros'){tab='logros';open=null;render();scrollTo(0,0)}
   else if(a==='equipo')abreEquipo();
   else if(a==='vamos')mandaAnimo(t.dataset.v);
   else if(a==='km'){const km=kgNum($('#eq-km').value);publica({km}).then(cargaEquipo).then(()=>{render();toast('Guardado')}).catch(x=>toast('No se ha guardado: '+x.message))}
