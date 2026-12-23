@@ -68,7 +68,7 @@ document.addEventListener('click',async e=>{
       if(!r.ok&&r.status!==404)throw fail(r);
     };
     if(a==='compartir'){
-      if(!confirm('La verá todo el equipo. Comprueba que no salga tu recorrido, dónde vives ni datos que no quieras enseñar. ¿Compartir?'))return;
+      if(!confirm('La verá todo el equipo. . ¿Compartir?'))return;
       const g=await api('/git/blobs/'+f.sha);if(!g.ok)throw fail(g);
       const r=await gapi('/contents/fotos/'+encodeURIComponent(comp),{method:'PUT',body:JSON.stringify({message:'equipo: foto',content:(await g.json()).content.replace(/\n/g,'')})});
       if(!r.ok)throw fail(r);
