@@ -232,6 +232,8 @@ select option,select optgroup{color:#fff;background:#1b212c}
 <script src="extras.js"></script>
 <script src="perfil.js"></script>
 <script src="social.js"></script>
+<script src="sesion-fotos.js"></script>
+<script src="lector-captura.js"></script>
 <script>
 const GHK='planificador-gh', LS='entrenos-v1';
 const $=s=>document.querySelector(s);
@@ -776,6 +778,7 @@ function vSession(){
     return h+`<button class="btn" data-a="gym">▶ Empezar paso a paso</button><button class="btn ghost" data-a="pdf" style="margin-top:8px">Compartir en PDF</button>`;
   }
   if(ve('reloj'))h+=watchSummary(s);
+  h+=fotosCard(s);
   personales(s.blocks).forEach(b=>h+=vBlock(s,l,b));
   if(s.choices){
     h+=`<h2>${esc(s.pick||'Elige')}</h2><div class="seg">${s.choices.map(c=>`<button data-a="choice" data-v="${esc(c.id)}" aria-pressed="${l.choice===c.id}">${esc(c.label)}</button>`).join('')}</div>`;

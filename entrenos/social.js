@@ -123,7 +123,10 @@ async function cargaEquipo(){
   const r=await gapi('/contents/participantes');
   const files=r.ok?(await r.json()).filter(f=>f.name.endsWith('.json')):[];
   const gente=await Promise.all(files.map(async f=>({id:f.name.slice(0,-5),...(await gread('participantes/'+f.name))?.data})));
-  EQUIPO={gente,reto:(await gread('reto.json'))?.data||null,animos:(await gread(`animos/${cfg().repo}.json`))?.data||[]};
+  const fr=await gapi('/contents/fotos');
+  const ult=(fr.ok?await fr.json():[]).map(f=>{const [quien,sesion,n]=f.name.split('__');return {quien,sesion,n,sha:f.sha}}).filter(f=>f.n).sort((a,b)=>b.n.localeCompare(a.n)).slice(0,12);
+  const fotos=await Promise.all(ult.map(async f=>({...f,url:await urlDe(gapi,f.sha)})));
+  EQUIPO={fotos,gente,reto:(await gread('reto.json'))?.data||null,animos:(await gread(`animos/${cfg().repo}.json`))?.data||[]};
 }
 async function abreEquipo(){
   tab='equipo';open=null;EQUIPO=null;render();scrollTo(0,0);
@@ -133,11 +136,12 @@ function vEquipo(){
   const top=`<div class="top"><button class="back" data-s="hoy">‹ Volver</button></div><h1>Equipo</h1>
   <div class="card"><label class="row" style="margin:0"><input type="checkbox" id="eq-on" ${PERFIL.muro?'checked':''}><span class="grow">Participar en el muro. Los demás verán tu nombre, tus sesiones hechas y tus km del reto. Nada de peso, dieta ni salud.</span></label></div>`;
   if(!EQUIPO)return top+'<div class="card empty">Cargando…</div>';
-  const {gente,reto,animos}=EQUIPO,t=today(),lunes=monday(t),mes=t.slice(0,7),km=reto?.unidad==='km';
+  const {gente,reto,animos,fotos}=EQUIPO,t=today(),lunes=monday(t),mes=t.slice(0,7),km=reto?.unidad==='km';
   const lleva=p=>p.mes===mes?(km?p.km||0:p.sesionesMes||0):0,activo=reto&&reto.mes===mes;
   const yo=gente.find(p=>p.id===cfg().repo);
   return top+(activo?`<div class="card"><h3>Reto del mes: ${esc(reto.titulo)}</h3><div class="sub">Juntos: ${+gente.reduce((a,p)=>a+lleva(p),0).toFixed(1)} de ${esc(reto.meta)} ${km?'km':'sesiones'}</div>${km&&PERFIL.muro?`<label style="margin-top:8px">Tus km de este mes<input type="text" inputmode="decimal" id="eq-km" value="${esc(yo?lleva(yo):0)}"></label><button class="btn ghost" data-s="km">Guardar km</button>`:''}</div>`:'')
   +(animos.length?`<div class="card"><h3>Para ti</h3>${animos.slice(-5).reverse().map(a=>`<p><b>${esc(a.de)}</b>: ${esc(a.texto)} <span class="sub">${short(a.fecha)}</span></p>`).join('')}</div>`:'')
+  +(fotos.length?`<div class="card"><h3>Fotos del equipo</h3>${fotos.map(f=>`<figure style="margin:12px 0 0"><img src="${f.url}" alt="Foto compartida" style="width:100%;max-height:420px;object-fit:contain;border-radius:16px"><figcaption class="sub">${esc(gente.find(p=>p.id===f.quien)?.nombre||f.quien.replace(/^entrenos-/,''))} · ${/^\d{4}-\d\d-\d\d/.test(f.sesion)?short(f.sesion.slice(0,10)):''}</figcaption></figure>`).join('')}</div>`:'')
   +(gente.length?gente.map(p=>{const s=p.semana===lunes;return `<div class="card"><div class="row"><h3 class="grow">${esc(p.nombre)}</h3><span class="tag ${s&&p.total&&p.hechas>=p.total?'done':''}">${s?`${esc(p.hechas)}/${esc(p.total)} esta semana`:'sin actividad'}</span></div>${activo?`<div class="sub">Reto: ${esc(lleva(p))}</div>`:''}${p.id===cfg().repo?'':`<button class="btn ghost" data-s="vamos" data-v="${esc(p.id)}">¡Vamos!</button>`}</div>`}).join(''):'<div class="card empty">Todavía no participa nadie.</div>');
 }
 async function mandaAnimo(id){

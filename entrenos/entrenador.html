@@ -329,7 +329,7 @@ function vEdit(){
   <p class="sub"><code># Título</code> abre un bloque. Carrera: <code>5× | 1 km | umbral+15 | 2' trote</code>. Fuerza: <code>@ Sentadilla | 4x6 | 80%</code> o <code>95</code>. Lo demás es texto.</p>
   ${s.desc||s.choices?'<p class="sub" style="margin-top:8px;color:var(--warn)">Esta sesión tiene descripción u opciones. Si cambias el contenido, se sustituyen por lo que escribas.</p>':''}
   <button class="btn">Guardar</button></form></div>
-  <div><div class="card"><h3>Así lo verá ${esc(D.perfil.nombre||A.name)}</h3><div id="previa">${vPrevia(edit.text)}</div></div>${done}
+  <div><div class="card"><h3>Así lo verá ${esc(D.perfil.nombre||A.name)}</h3><div id="previa">${vPrevia(edit.text)}</div></div>${done}<div id="fotos-atl"></div>
   <button class="btn ghost" data-a="tobank">Guardar en mi banco</button>
   ${others?`<div class="card" style="margin-top:12px"><label>Copiar a otro atleta<select id="e-to">${others}</select></label><button class="btn ghost" data-a="copyto">Copiar en la misma fecha</button></div>`:''}
   ${edit.isNew?'':'<button class="btn ghost" data-a="del" style="margin-top:12px;color:var(--warn)">Borrar sesión</button>'}</div></div>`;
@@ -391,11 +391,25 @@ async function poner(a,lista){
   if(a===A)D.plan=plan;
   return n;
 }
+// fotos y capturas que el atleta ha puesto en ese entreno
+async function fotosAtleta(id){
+  const caja=$('#fotos-atl');if(!caja)return;
+  const r=await api(A.repo,'/contents/entrenos/fotos-sesion/'+encodeURIComponent(id));if(!r.ok)return;
+  for(const f of (await r.json()).filter(f=>f.name.endsWith('.jpg'))){
+    const g=await api(A.repo,'/git/blobs/'+f.sha);if(!g.ok)continue;
+    const img=new Image();img.alt='Foto del atleta';img.style.cssText='width:100%;border-radius:16px;margin-top:10px';
+    img.src=URL.createObjectURL(new Blob([Uint8Array.from(atob((await g.json()).content.replace(/\n/g,'')),c=>c.charCodeAt(0))],{type:'image/jpeg'}));
+    if(!caja.isConnected)return;
+    if(!caja.firstChild)caja.insertAdjacentHTML('beforeend','<h3>Sus fotos y capturas</h3>');
+    caja.className='card';caja.appendChild(img);
+  }
+}
 function startEdit(s,isNew){
   const src=s.blocks?.length?s.blocks:[...(s.after||[])];
   let text=toText(src);
   if(!s.blocks?.length&&s.desc)text=s.desc.sec.map(x=>['# '+x.h,...x.l].join('\n')).join('\n');
   edit={s,isNew,text,orig:text};go('edit');
+  if(!isNew)fotosAtleta(s.id).catch(()=>{});
 }
 
 document.addEventListener('submit',e=>{
