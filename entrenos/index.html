@@ -239,6 +239,7 @@ select option,select optgroup{color:#fff;background:#1b212c}
 <script src="sesion-fotos.js"></script>
 <script src="lector-captura.js"></script>
 <script src="bienvenida.js"></script>
+<script src="recuerdos.js"></script>
 <script>
 const GHK='planificador-gh', LS='entrenos-v1';
 const $=s=>document.querySelector(s);
@@ -1003,7 +1004,7 @@ function render(){
   document.body.classList.toggle('entrada',!cfg());
   if(!cfg()){$('#nav').innerHTML='';$('#view').innerHTML=vEntrada();paint();return}
   document.body.classList.toggle('gym',(!!gym||tab==='timer')&&tab!=='gh');
-  $('#view').innerHTML=tab==='subida'&&subida?vSubida():tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='msg'&&esAtleta()?vMensajes():tab==='equipo'&&esAtleta()?vEquipo():tab==='logros'&&esAtleta()?vLogros():tab==='yo'&&esAtleta()?vPerfil():tab==='bank'?(esAtleta()?vMyBank():vBank()):tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
+  $('#view').innerHTML=tab==='subida'&&subida?vSubida():tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='msg'&&esAtleta()?vMensajes():tab==='equipo'&&esAtleta()?vEquipo():tab==='recuerdos'&&esAtleta()?vRecuerdos():tab==='logros'&&esAtleta()?vLogros():tab==='yo'&&esAtleta()?vPerfil():tab==='bank'?(esAtleta()?vMyBank():vBank()):tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
   if(tab==='cal'&&!open&&!gym)$('#view').insertAdjacentHTML('beforeend',botonSubir());
   $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso'],...(esAtleta()?[['yo','Perfil']]:[])].filter(([k])=>k==='yo'||(esAtleta()?k==='bank'||(k!=='salud'&&ve(k)):ve(k))).map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')+(ve('comidas')?'<a href="'+(cfg()?.acceso?'dieta.html':'../')+'" data-t="Dieta" aria-label="Ir a Dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Dieta</a>':'');
   const ini=esAtleta()?iniciales():S.config?.iniciales;if(ini)$('#nav').style.setProperty('--ini',JSON.stringify(ini));

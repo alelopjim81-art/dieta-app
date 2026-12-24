@@ -6,6 +6,7 @@ const pasosGuia=()=>[
   ['Calendario','Si un día no puedes, mueve el entreno. También puedes subir entrenos en PDF.'],
   ...(ve('comidas')?[['Dieta','Sube el PDF de tu nutricionista cada vez que te dé uno nuevo. Te saca las comidas y la lista de la compra.']]:[]),
   ['Perfil','Pon tu nombre, tus competiciones y tus marcas. Con ellas la app ajusta tus ritmos y pesos.'],
+  ['Recuerdos','Guarda fotos y notas de días señalados, para ti o compartidas con el equipo.'],
   ['Equipo y mensajes','Anima a los demás y escríbenos si algo falla o quieres cambiar algo.'],
   ['Antes de empezar','Tu entrenador ve lo que apuntas: entrenos, peso, dieta, notas y mensajes. Añade la app a la pantalla de inicio desde Safari.']
 ];

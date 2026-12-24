@@ -57,6 +57,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stro
 <nav id="nav"></nav>
 <script src="lector-dieta.js"></script>
 <script src="alimentos.js"></script>
+<script src="dieta-extra.js"></script>
 <script>
 const GHK='planificador-gh'; // la misma sesión que la app de entrenos
 const $=s=>document.querySelector(s);
@@ -177,9 +178,9 @@ function vDia(){
 }
 function vBanco(){
   const lista=banco();
-  return `<h1>Banco de comidas</h1><p class="sub" style="margin-bottom:12px">Todo lo de tus dietas y lo que añadas. Desde cada día, "Otra del banco".</p>
+  return `<h1>Banco de comidas</h1><p class="sub" style="margin-bottom:12px">Todo lo de tus dietas y lo que añadas. Desde cada día, "Otra del banco".</p>${barraBanco()}<div class="card" id="nada" hidden>Ninguna comida coincide.</div>
   <form class="card" id="propia"><h2>Añadir comida tuya</h2><label>Comida<select id="pr-c">${ORDEN.map(c=>`<option>${c}</option>`).join('')}</select></label><label>Alimentos y cantidades<textarea id="pr-t" required placeholder="80 gr de arroz, 150 gr de pollo"></textarea></label><button class="btn primary" style="margin-top:0">Guardar en el banco</button></form>
-  ${ORDEN.map(c=>{const de=lista.filter(o=>o.comida===c);return de.length?`<div class="card"><h2>${c} · ${de.length}</h2>${de.map(o=>{const e=estimar(o.texto);return `<div class="opt">${o.texto.map(esc).join('<br>')}<span class="k">${e.kcal?'≈ '+fmt(e.kcal)+' kcal · ':''}${esc(o.origen)}</span>${o.i!=null?`<button class="btn" data-a="quitar" data-v="${o.i}">Borrar</button>`:''}</div>`}).join('')}</div>`:''}).join('')}`;
+  ${ORDEN.map(c=>{const de=lista.filter(o=>o.comida===c);return de.length?`<div class="card" data-cat="${c}"><h2>${c} · ${de.length}</h2>${de.map(o=>{const e=estimar(o.texto);return `<div class="opt">${o.texto.map(esc).join('<br>')}<span class="k">${e.kcal?'≈ '+fmt(e.kcal)+' kcal · ':''}${esc(o.origen)}</span>${o.i!=null?`<button class="btn" data-a="quitar" data-v="${o.i}">Borrar</button>`:''}</div>`}).join('')}</div>`:''}).join('')}`;
 }
 // lista de la compra: suma las cantidades de lo elegido en la semana
 let semanaCompra=0;
@@ -202,6 +203,7 @@ function vCompra(){
   const l=lunesCompra(),lista=compra(l),ok=marcadas(l);
   const cantidad=y=>y.u==='g'&&y.cant>=1000?String(Math.round(y.cant/10)/100).replace('.',',')+' kg':y.cant?Math.round(y.cant*10)/10+(y.u?' '+y.u:''):y.veces>1?'× '+y.veces:'';
   return `<h1>Lista de la compra</h1><div class="sub" style="margin-bottom:10px">Semana del ${dmy(l)} al ${dmy(addDays(l,6))}, según las comidas que hayas elegido.</div>
+  <button class="btn primary" data-x="compra" style="margin:0 0 8px">Enviar lista</button>
   <button class="btn" data-a="semcompra" style="margin:0 0 12px">${semanaCompra?'Ver esta semana':'Ver la semana que viene'}</button>
   <div class="card">${lista.map(y=>`<label style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><input type="checkbox" class="chk" data-k="${esc(y.k)}" ${ok.includes(y.k)?'checked':''} style="width:auto;margin:0"><span style="flex:1;${ok.includes(y.k)?'text-decoration:line-through;opacity:.55':''}">${esc(y.nom)}</span><b>${cantidad(y)}</b></label>`).join('')||'Elige comidas en los días de esa semana y aquí saldrá lo que necesitas.'}</div>`;
 }
@@ -215,6 +217,8 @@ const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/>
 function render(){
   if(!cfg()){$('#view').innerHTML='<a class="back" href="./">‹ Entrenos</a><h1 style="margin-top:8px">Dieta</h1><div class="card" style="margin-top:12px">Entra primero con tu usuario y contraseña en la app de entrenos.</div>';return}
   $('#view').innerHTML=draft?vDraft():tab==='files'?vArchivos():tab==='bank'?vBanco():tab==='compra'?vCompra():vDia();
+  if(!draft&&tab==='bank')filtraBanco();
+  if(!draft&&tab==='dia'&&(diets.length||propias.length))$('#view').insertAdjacentHTML('beforeend',botonesPdf());
   $('#nav').innerHTML=`<button data-a="tab" data-v="dia" aria-selected="${tab==='dia'}">${svg('dia')}Dieta</button><button data-a="tab" data-v="bank" aria-selected="${tab==='bank'}">${svg('bank')}Banco</button><button data-a="tab" data-v="files" aria-selected="${tab==='files'}">${svg('files')}PDF</button><button data-a="tab" data-v="compra" aria-selected="${tab==='compra'}">${svg('compra')}Compra</button><a href="./">${svg('gym')}Entrenos</a>`;
 }
 
