@@ -20,7 +20,7 @@ function saludo(){
   const datos=[sem.length?(ok===sem.length?`Semana completa: ${ok} de ${sem.length}`:`Llevas ${ok} de ${sem.length} esta semana`):'',r>1?`${r} semanas seguidas entrenando`:'',ev?`${Math.round((pd(ev.d)-pd(t))/864e5)} días para ${ev.n}`:''].filter(Boolean);
   const nuevas=respuestasNuevas();
   return `<div class="card"><h3>${esc(frase)}</h3>${datos.length?`<div class="sub" style="margin-top:4px">${esc(datos.join(' · '))}</div>`:''}
-  <div class="row" style="margin-top:10px"><button class="btn ghost" style="margin:0" data-s="logros">Logros</button><button class="btn ghost" style="margin:0" data-r="abrir">Recuerdos</button><button class="btn ghost" style="margin:0" data-s="msg">Mensajes${nuevas?' ('+nuevas+')':''}</button>${equipoOk?'<button class="btn ghost" style="margin:0" data-s="equipo">Equipo</button>':''}</div></div>`+(pd(t).getDay()===0?vResumen():'');
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="btn ghost" style="margin:0" data-s="logros">Logros</button><button class="btn ghost" style="margin:0" data-r="abrir">Recuerdos</button><button class="btn ghost" style="margin:0" data-s="msg">Mensajes${nuevas?' ('+nuevas+')':''}</button>${equipoOk?'<button class="btn ghost" style="margin:0" data-s="equipo">Equipo</button>':''}</div></div>`+(pd(t).getDay()===0?vResumen():'');
 }
 // resumen de la semana: sale solo los domingos y está siempre en Logros
 function vResumen(){
