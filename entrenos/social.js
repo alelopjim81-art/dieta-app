@@ -73,8 +73,9 @@ const visto=()=>+localStorage.getItem('msg-visto')||0;
 const respuestasNuevas=()=>MENSAJES.filter(m=>m.respuesta&&m.fechaResp>visto()).length;
 async function loadSocial(){
   MENSAJES=(await readJson('entrenos/mensajes.json'))?.data||[];
-  const r=await gapi('');equipoOk=r.ok&&(await r.json()).private===true;
+  await hayEquipo();
 }
+async function hayEquipo(){const r=await gapi('');return equipoOk=r.ok&&(await r.json()).private===true}
 function vMensajes(){
   return `<div class="top"><button class="back" data-s="hoy">‹ Volver</button></div><h1>Mensajes</h1>
   <form class="card" id="f-msg"><label>Sobre<select id="ms-t">${TEMAS.map(t=>`<option>${t}</option>`).join('')}</select></label><label>Mensaje<textarea id="ms-x" rows="4" maxlength="1500" required placeholder="Una sugerencia, algo que cambiar del entreno o la dieta…"></textarea></label><button class="btn" type="submit">Enviar</button></form>
@@ -126,7 +127,7 @@ async function cargaEquipo(){
   const fr=await gapi('/contents/fotos');
   const ult=(fr.ok?await fr.json():[]).map(f=>{const [quien,sesion,n]=f.name.split('__');return {quien,sesion,n,sha:f.sha}}).filter(f=>f.n).sort((a,b)=>b.n.localeCompare(a.n)).slice(0,12);
   const fotos=await Promise.all(ult.map(async f=>({...f,url:await urlDe(gapi,f.sha)})));
-  EQUIPO={fotos,gente,reto:(await gread('reto.json'))?.data||null,animos:(await gread(`animos/${cfg().repo}.json`))?.data||[]};
+  EQUIPO={fotos,gente,comp:await compartidos(),reto:(await gread('reto.json'))?.data||null,animos:(await gread(`animos/${cfg().repo}.json`))?.data||[]};
 }
 async function abreEquipo(){
   tab='equipo';open=null;EQUIPO=null;render();scrollTo(0,0);
@@ -136,13 +137,13 @@ function vEquipo(){
   const top=`<div class="top"><button class="back" data-s="hoy">‹ Volver</button></div><h1>Equipo</h1>
   <div class="card"><label class="row" style="margin:0"><input type="checkbox" id="eq-on" ${PERFIL.muro?'checked':''}><span class="grow">Participar en el muro. Los demás verán tu nombre, tus sesiones hechas y tus km del reto. Nada de peso, dieta ni salud.</span></label></div>`;
   if(!EQUIPO)return top+'<div class="card empty">Cargando…</div>';
-  const {gente,reto,animos,fotos}=EQUIPO,t=today(),lunes=monday(t),mes=t.slice(0,7),km=reto?.unidad==='km';
+  const {gente,reto,animos,comp}=EQUIPO,fotos=EQUIPO.fotos.filter(f=>!comp.some(p=>p.id===f.quien&&(p.sesiones||[]).some(s=>s.id===f.sesion))),ses=actEquipo(comp,EQUIPO.fotos),t=today(),lunes=monday(t),mes=t.slice(0,7),km=reto?.unidad==='km';
   const lleva=p=>p.mes===mes?(km?p.km||0:p.sesionesMes||0):0,activo=reto&&reto.mes===mes;
   const yo=gente.find(p=>p.id===cfg().repo);
   return top+(activo?`<div class="card"><h3>Reto del mes: ${esc(reto.titulo)}</h3><div class="sub">Juntos: ${+gente.reduce((a,p)=>a+lleva(p),0).toFixed(1)} de ${esc(reto.meta)} ${km?'km':'sesiones'}</div>${km&&PERFIL.muro?`<label style="margin-top:8px">Tus km de este mes<input type="text" inputmode="decimal" id="eq-km" value="${esc(yo?lleva(yo):0)}"></label><button class="btn ghost" data-s="km">Guardar km</button>`:''}</div>`:'')
   +(animos.length?`<div class="card"><h3>Para ti</h3>${animos.slice(-5).reverse().map(a=>`<p><b>${esc(a.de)}</b>: ${esc(a.texto)} <span class="sub">${short(a.fecha)}</span></p>`).join('')}</div>`:'')
   +(fotos.length?`<div class="card"><h3>Fotos del equipo</h3>${fotos.map(f=>`<figure style="margin:12px 0 0"><img src="${f.url}" alt="Foto compartida" style="width:100%;max-height:420px;object-fit:contain;border-radius:16px"><figcaption class="sub">${esc(gente.find(p=>p.id===f.quien)?.nombre||f.quien.replace(/^entrenos-/,''))} · ${/^\d{4}-\d\d-\d\d/.test(f.sesion)?short(f.sesion.slice(0,10)):''}</figcaption></figure>`).join('')}</div>`:'')
-  +(gente.length?gente.map(p=>{const s=p.semana===lunes;return `<div class="card"><div class="row"><h3 class="grow">${esc(p.nombre)}</h3><span class="tag ${s&&p.total&&p.hechas>=p.total?'done':''}">${s?`${esc(p.hechas)}/${esc(p.total)} esta semana`:'sin actividad'}</span></div>${activo?`<div class="sub">Reto: ${esc(lleva(p))}</div>`:''}${p.id===cfg().repo?'':`<button class="btn ghost" data-s="vamos" data-v="${esc(p.id)}">¡Vamos!</button>`}</div>`}).join(''):'<div class="card empty">Todavía no participa nadie.</div>');
+  +(gente.length?gente.map(p=>{const s=p.semana===lunes;return `<div class="card"><div class="row"><h3 class="grow">${esc(p.nombre)}</h3><span class="tag ${s&&p.total&&p.hechas>=p.total?'done':''}">${s?`${esc(p.hechas)}/${esc(p.total)} esta semana`:'sin actividad'}</span></div>${activo?`<div class="sub">Reto: ${esc(lleva(p))}</div>`:''}${p.id===cfg().repo?'':`<button class="btn ghost" data-s="vamos" data-v="${esc(p.id)}">¡Vamos!</button>`}</div>`}).join(''):'<div class="card empty">Todavía no participa nadie.</div>')+(ses?'<h2>Entrenos compartidos</h2>'+ses:'');
 }
 async function mandaAnimo(id){
   try{
@@ -154,8 +155,8 @@ async function mandaAnimo(id){
 
 document.addEventListener('submit',e=>{if(e.target.id==='f-msg'){e.preventDefault();enviaMensaje()}});
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-s]');if(!t||!esAtleta())return;const a=t.dataset.s;
-  if(a==='hoy'){tab='hoy';render();scrollTo(0,0)}
+  const t=e.target.closest('[data-s]');if(!t||!(esAtleta()||equipoOk))return;const a=t.dataset.s;
+  if(a==='hoy'){tab=tab==='equipo'&&!esAtleta()?'prog':'hoy';render();scrollTo(0,0)}
   else if(a==='msg'){tab='msg';open=null;localStorage.setItem('msg-visto',Date.now());render();scrollTo(0,0)}
   else if(a==='logros'){tab='logros';open=null;render();scrollTo(0,0)}
   else if(a==='equipo')abreEquipo();
@@ -164,6 +165,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',async e=>{
   if(e.target.id!=='eq-on')return;const on=e.target.checked;
-  await guardaPerfil(p=>p.muro=on,on?'Ya estás en el muro':'Has salido del muro');
+  const n=on&&!nombre()?(prompt('¿Con qué nombre te verá el equipo?')||'').trim():'';
+  if(on&&!nombre()&&!n){e.target.checked=false;return}
+  await guardaPerfil(p=>{p.muro=on;if(n)p.nombre=n},on?'Ya estás en el muro':'Has salido del muro');
   try{if(on)await publica();else await gwrite(miFicha(),null);await cargaEquipo();render()}catch(x){toast('No se ha actualizado: '+x.message)}
 });

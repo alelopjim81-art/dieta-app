@@ -224,6 +224,30 @@ select option,select optgroup{color:#fff;background:#1b212c}
 .entrada .ent{max-width:420px;margin:0 auto;min-height:80vh;display:flex;flex-direction:column;justify-content:center;gap:12px}
 .entrada .ent h1{text-align:center;font-size:30px;line-height:1.2;margin-bottom:10px}
 .entrada .ent details summary{text-align:center}
+/* ---------- actividad y carreras ---------- */
+.seg.cinco button{font-size:13px;padding:10px 1px}
+#act-mapa{width:100%;max-width:640px;display:block;margin:12px auto 0;cursor:pointer;touch-action:manipulation}#act-mapa text{fill:var(--muted);font-size:8px;text-shadow:none}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--muted)}.leyenda span{display:flex;align-items:center}
+.punto{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px;flex:none}
+.cab{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.cab h2{margin:8px 2px}
+.act h3{margin-top:4px;overflow-wrap:anywhere}.act details{margin-top:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px;margin-top:12px}
+.tiles>div{background:var(--soft);border-radius:14px;padding:10px 12px;min-width:0}.tiles span{display:block;font-size:12px;color:var(--muted)}.tiles b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.act-foto{margin-top:12px}.act-foto img{display:block;width:100%;max-height:340px;object-fit:cover;object-position:top;border-radius:16px}
+.dos{display:flex;gap:8px;margin-top:12px}.dos .btn{margin:0;padding:12px 8px;font-size:14px}
+.meta{font-size:44px!important;font-weight:300!important;letter-spacing:-.04em;text-align:center;margin-top:10px;font-variant-numeric:tabular-nums}
+input.fijo{border-color:var(--accent)!important}
+.knum .dif{font-size:16px;letter-spacing:0}#carr-rep[open] summary,#carr-marcas[open] summary{margin-bottom:12px}
+.prueba{width:100%;font-weight:600!important;margin-bottom:12px;border-radius:99px!important;padding:12px 18px!important}
+.fin{text-align:right}.fin b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.dif{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}.dif.mal,b.mal{color:var(--warn)}.dif.bien,b.bien{color:var(--ok)}
+.par>div{display:grid;grid-template-columns:1fr auto 56px;gap:6px 10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.par>div:first-child{border-top:0}
+.par b{font-weight:600;font-variant-numeric:tabular-nums}.par .dif{text-align:right}
+.par u{grid-column:1/-1;position:relative;height:5px;border-radius:3px;background:var(--soft);text-decoration:none}.par u::after{content:'';position:absolute;left:50%;top:-2px;width:1px;height:9px;background:rgba(255,255,255,.6)}
+.par s{position:absolute;top:0;height:5px;border-radius:3px}.par s.mal{left:50%;background:var(--warn)}.par s.bien{right:50%;background:var(--ok)}
+.ejes{display:flex;justify-content:space-between;margin-top:8px;font-size:12px}
+.salida{text-align:center}.salida h1{font-size:26px;margin:6px 0 10px;min-height:2.3em;display:grid;place-items:center;line-height:1.15}
+.btn.gordo{padding:26px 14px;font-size:19px;margin-top:14px;border-radius:26px}
 </style>
 </head>
 <body>
@@ -240,6 +264,8 @@ select option,select optgroup{color:#fff;background:#1b212c}
 <script src="lector-captura.js"></script>
 <script src="bienvenida.js"></script>
 <script src="recuerdos.js"></script>
+<script src="actividad.js"></script>
+<script src="carreras.js"></script>
 <script>
 const GHK='planificador-gh', LS='entrenos-v1';
 const $=s=>document.querySelector(s);
@@ -256,9 +282,9 @@ let S={plan:{sessions:[],weeks:{}},logs:{},pending:{},hist:[],food:{},custom:{}}
 let CAT=null, sel=null, month=null, bKind='Todos', bQ='', bN=40, bTab='prog';
 try{Object.assign(S,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){}
 const save=()=>localStorage.setItem(LS,JSON.stringify(S));
-CAT=S.cat||null;S.marks??={};
+CAT=S.cat||null;S.marks??={};S.carr={...CARR0(),...S.carr};
 S.feel??={}; S.timer??={mode:'int',work:'40',rest:'20',rounds:'8',mins:'12'};
-let run=null, gym=null, step=0, pTab='hyrox', restEnd=0, audio=null, lock=null;
+let run=null, gym=null, step=0, pTab='act', restEnd=0, audio=null, lock=null;
 let tab='hoy', open=null, sTab='plan', hTab='dia', cTab='mes', sync=['off',''];
 
 /* ---------- GitHub (repositorio privado) ---------- */
@@ -294,6 +320,7 @@ function flush(){
     if(S.feelPending){const sent=S.feelPending;await writeJson('entrenos/sensaciones.json',S.feel);if(S.feelPending===sent){delete S.feelPending;save()}}
     if(S.movesPending){const sent=S.movesPending;await writeJson('entrenos/cambios.json',S.moves||{});if(S.movesPending===sent){delete S.movesPending;save()}}
     if(S.marksPending){const sent=S.marksPending;await writeJson('entrenos/marcas.json',S.marks);if(S.marksPending===sent){delete S.marksPending;save()}}
+    if(S.carrPending){const sent=S.carrPending;await writeJson('entrenos/carreras.json',S.carr);if(S.carrPending===sent){delete S.carrPending;save()}}
     setSync('on');
   }).catch(e=>setSync('err',e.message));
   return pushing;
@@ -307,6 +334,7 @@ async function connect(){
     const p=await readJson('entrenos/plan.json');if(p)S.plan=p.data;
     const cf=await readJson('entrenos/config.json');S.config=cf?cf.data:null;
     if(esAtleta()){await loadPerfil();await loadSocial().catch(()=>{});bienvenida().catch(()=>{})}
+    else if(await hayEquipo().catch(()=>false))await loadPerfil();
     const r=await api('/contents/entrenos/registros');
     if(r.ok){
       const files=(await r.json()).filter(f=>f.name.endsWith('.json'));
@@ -318,6 +346,7 @@ async function connect(){
     const re=await readJson('entrenos/reloj.json');if(re)S.reloj=re.data;
     const fo=await readJson('entrenos/forma.json');if(fo)S.forma=fo.data;
     const mk=await readJson('entrenos/marcas.json');if(mk&&!S.marksPending)S.marks=mk.data;
+    const cr=await readJson('entrenos/carreras.json');if(cr&&!S.carrPending)S.carr={...CARR0(),...cr.data,tipo:S.carr.tipo};
     const ca=await readJson('datos.json');if(ca){CAT=ca.data;S.cat=ca.data}
     const pg=await readJson('entrenos/programas.json');if(pg)S.progs=pg.data;
     const vd=await readJson('entrenos/videos.json');if(vd)S.videos=vd.data;
@@ -508,15 +537,6 @@ function vGym(){
 /* ---------- panel Hyrox ---------- */
 const hms=sec=>{sec=Math.round(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=String(sec%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
 const toSec=t=>{const m=/^\s*(\d{1,2})[:.'](\d{2})\s*$/.exec(t);return m&&+m[2]<60?+m[1]*60+ +m[2]:null};
-function vHyrox(){
-  const H=S.plan.hyrox;if(!H)return '<div class="card empty">Sin objetivo cargado. Conecta y actualiza.</div>';
-  const rows=H.segments.map(g=>{const a=S.marks[g.k]||[],last=a[a.length-1];const val=last?last.s*(g.mult||1):g.target;return {g,a,last,val,diff:last?val-g.target:null}});
-  const total=rows.reduce((t,r)=>t+r.val,0),real=rows.filter(r=>r.last).length,gap=total-H.goal;
-  const worst=rows.filter(r=>r.diff>0).sort((a,b)=>b.diff-a.diff).slice(0,3);
-  return `<div class="card" style="text-align:center"><div class="sub">Tiempo estimado en ${esc(S.plan.race?.short||'la carrera')}</div><div class="big">${hms(total)}</div><div class="sub">Objetivo ${hms(H.goal)} · ${real?(gap>0?'sobran '+hms(gap):'margen '+hms(-gap)):'aún sin marcas tuyas'}</div><div class="sub" style="margin-top:6px">${real} de ${rows.length} con marca tuya. El resto cuenta como si cumplieras el objetivo.</div></div>
-  ${worst.length?`<h2>Dónde más tiempo se va</h2><div class="card"><ul class="lines">${worst.map(r=>`<li><b>${esc(r.g.n)}</b> · ${hms(r.diff)} sobre el objetivo</li>`).join('')}</ul></div>`:''}
-  <details class="card"><summary><h3>Apuntar marcas por estación</h3><div class="sub">Carrera y 8 estaciones</div></summary>${rows.map(r=>`<div class="seg-row"><div><b>${esc(r.g.n)}</b><div class="sub">Objetivo ${hms(r.g.target/(r.g.mult||1))}${r.g.mult?' /km':''}${r.last?` · última ${hms(r.last.s)} (${short(r.last.d)})`:''}${r.a.length>1?` · antes ${hms(r.a[r.a.length-2].s)}`:''}</div></div><input type="text" inputmode="numeric" data-mark="${esc(r.g.k)}" placeholder="m:ss" aria-label="Nueva marca de ${esc(r.g.n)}"></div>`).join('')}<p class="sub" style="margin-top:10px">${esc(H.note||'')} Escribe cada tiempo como m:ss, por ejemplo 4:30.</p></details>`;
-}
 function addMark(k,txt){
   const sec=toSec(txt);if(sec==null){if(txt.trim())toast('Usa el formato m:ss');return}
   const a=(S.marks[k]??=[]),d=today();
@@ -711,10 +731,11 @@ function vHoy(){
 }
 function vProg(){
   const names=[...new Set(Object.values(S.logs).flatMap(l=>Object.keys(l.sets||{})))];
-  let h=header('Progreso')+`<div class="seg">${[['hyrox','Hyrox'],['fuerza','Fuerza'],['ritmos','Ritmos'],['forma','Forma']].map(([k,n])=>`<button data-a="ptab" data-v="${k}" aria-pressed="${pTab===k}">${n}</button>`).join('')}</div>`;
+  let h=header('Progreso')+`<div class="seg cinco">${[['act','Actividad'],['carr','Carreras'],['fuerza','Fuerza'],['ritmos','Ritmos'],['forma','Forma']].map(([k,n])=>`<button data-a="ptab" data-v="${k}" aria-pressed="${pTab===k}">${n}</button>`).join('')}</div>`;
   {const F=S.forma?.rows,u=F&&F[F.length-1],bal=u?u.f-u.a:null;
-  h=h.replace('<div class="seg">',hero(bal==null?'Tu progreso.':bal<-20?'Mucha fatiga.':bal<-5?'Estás cargando.':bal<=10?'Vas equilibrado.':'Estás descansado.',S.plan.race?`Objetivo ${esc(S.plan.race.short)}.`:'',u?[`Fitness ${n1(u.f)}`,`Fatiga ${n1(u.a)}`,`Frescura ${n1(bal)}`]:[])+'<div class="seg">');}
-  if(pTab==='hyrox')return h+vHyrox();
+  if(pTab==='carr')return (carrVer||carrNueva?header('Progreso'):h)+vCarreras();
+  h=h.replace('<div class="seg cinco">',hero(bal==null?'Tu progreso.':bal<-20?'Mucha fatiga.':bal<-5?'Estás cargando.':bal<=10?'Vas equilibrado.':'Estás descansado.',S.plan.race?`Objetivo ${esc(S.plan.race.short)}.`:'',u?[`Fitness ${n1(u.f)}`,`Fatiga ${n1(u.a)}`,`Frescura ${n1(bal)}`]:[])+'<div class="seg cinco">');}
+  if(pTab==='act')return h+vActividad();
   if(pTab==='ritmos')return h+vPaces();
   if(pTab==='forma')return h+vForm();
   const rm=S.plan.rm||{};
@@ -1003,8 +1024,8 @@ function vEntrada(){
 function render(){
   document.body.classList.toggle('entrada',!cfg());
   if(!cfg()){$('#nav').innerHTML='';$('#view').innerHTML=vEntrada();paint();return}
-  document.body.classList.toggle('gym',(!!gym||tab==='timer')&&tab!=='gh');
-  $('#view').innerHTML=tab==='subida'&&subida?vSubida():tab==='gh'?vGh():tab==='timer'?vTimer():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='msg'&&esAtleta()?vMensajes():tab==='equipo'&&esAtleta()?vEquipo():tab==='recuerdos'&&esAtleta()?vRecuerdos():tab==='logros'&&esAtleta()?vLogros():tab==='yo'&&esAtleta()?vPerfil():tab==='bank'?(esAtleta()?vMyBank():vBank()):tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
+  document.body.classList.toggle('gym',(!!gym||tab==='timer'||tab==='salida')&&tab!=='gh');
+  $('#view').innerHTML=tab==='subida'&&subida?vSubida():tab==='gh'?vGh():tab==='timer'?vTimer():tab==='salida'&&S.salida?vSalida():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='msg'&&esAtleta()?vMensajes():tab==='equipo'?vEquipo():tab==='recuerdos'&&esAtleta()?vRecuerdos():tab==='logros'&&esAtleta()?vLogros():tab==='yo'&&esAtleta()?vPerfil():tab==='bank'?(esAtleta()?vMyBank():vBank()):tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
   if(tab==='cal'&&!open&&!gym)$('#view').insertAdjacentHTML('beforeend',botonSubir());
   $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso'],...(esAtleta()?[['yo','Perfil']]:[])].filter(([k])=>k==='yo'||(esAtleta()?k==='bank'||(k!=='salud'&&ve(k)):ve(k))).map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')+(ve('comidas')?'<a href="'+(cfg()?.acceso?'dieta.html':'../')+'" data-t="Dieta" aria-label="Ir a Dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Dieta</a>':'');
   const ini=esAtleta()?iniciales():S.config?.iniciales;if(ini)$('#nav').style.setProperty('--ini',JSON.stringify(ini));
@@ -1019,7 +1040,7 @@ document.addEventListener('submit',e=>{
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v;
   const keep=fn=>{const y=scrollY;touch(open,fn);render();scrollTo(0,y)};
-  if(a==='tab'){moving=target=null;tab=v;open=null;render();scrollTo(0,0)}
+  if(a==='tab'){moving=target=null;carrVer=actDia=null;tab=v;open=null;render();scrollTo(0,0)}
   else if(a==='open'){listY=scrollY;open=t.dataset.id;sTab='plan';render();scrollTo(0,0)}
   else if(a==='back'){if(tab==='gh'){tab=prev;render()}else{open=null;render();scrollTo(0,listY)}}
   else if(a==='gh'){if(tab!=='gh'){prev=tab;tab='gh';render();scrollTo(0,0)}}
@@ -1098,6 +1119,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gym)wake(true);if(!cfg())return;if(document.hidden)flush();else connect()});
 addEventListener('online',()=>connect());
+if(S.salida?.t0){tab='salida';wake(true)}
 render();connect();
 </script>
 </body>
