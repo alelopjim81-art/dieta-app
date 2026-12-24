@@ -130,11 +130,11 @@ function banco(){
 }
 const comidasDe=d=>{const x=dietaDe(d),s=new Set([...(x?.secciones.map(s=>s.comida)||[]),...Object.keys(dias[d]||{})]);return [...s].sort((a,b)=>ORDEN.indexOf(a)-ORDEN.indexOf(b))};
 function totales(d){
-  const r={kcal:0,p:0,n:0,de:0,faltan:[]};
+  const r={kcal:0,p:0,c:0,f:0,n:0,de:0,faltan:[]};
   for(const c of comidasDe(d)){
     r.de++;
     const o=dias[d]?.[c];if(!o)continue;
-    const e=estimar(o.texto);r.n++;r.kcal+=e.kcal;r.p+=e.p;r.faltan.push(...e.faltan);
+    const e=estimar(o.texto);r.n++;r.kcal+=e.kcal;r.p+=e.p;r.c+=e.c;r.f+=e.f;r.faltan.push(...e.faltan);
   }
   return r;
 }
@@ -143,7 +143,7 @@ async function guardaDias(cambio){
   cambio(dias);render();
   await put('dietas/dias.json',b64(JSON.stringify(dias,null,1)));
 }
-const botonOpcion=(comida,o,sel,ref)=>{const e=estimar(o.texto);return `<button class="opt" data-a="pick" data-c="${esc(comida)}" data-v="${ref}" aria-pressed="${sel}">${o.cuando?`<span class="tag">${esc(o.cuando)}</span><br>`:''}${o.texto.map(esc).join('<br>')}<span class="k">${e.kcal?'≈ '+fmt(e.kcal)+' kcal · '+fmt(e.p)+' g prot.':'sin estimar'}${e.kcal&&e.faltan.length?' · incompleto':''}</span></button>`};
+const botonOpcion=(comida,o,sel,ref)=>{const e=estimar(o.texto);return `<button class="opt" data-a="pick" data-c="${esc(comida)}" data-v="${ref}" aria-pressed="${sel}">${o.cuando?`<span class="tag">${esc(o.cuando)}</span><br>`:''}${o.texto.map(esc).join('<br>')}<span class="k">${e.kcal?'≈ '+fmt(e.kcal)+' kcal · P '+fmt(e.p)+' · C '+fmt(e.c)+' · G '+fmt(e.f):'sin estimar'}${e.kcal&&e.faltan.length?' · incompleto':''}</span></button>`};
 
 function vDraft(){
   return `<a class="back" href="#" data-a="cancel">‹ Cancelar</a><h1 style="margin-top:8px">Revisa la dieta</h1><p class="sub" style="margin-bottom:12px">Comprueba cantidades antes de guardar. Puedes corregir cualquier opción.</p>
@@ -170,7 +170,7 @@ function vDia(){
   return `<h1>Dieta</h1><div class="sub">${x?'Dieta del '+dmy(x.fecha):'Comidas propias'}</div>
   <div class="hero">${DIAS[pd(day).getDay()]}. <em>${t.n?'Unas '+fmt(t.kcal)+' kcal.':'Elige tus comidas.'}</em></div>
   <div class="dstrip">${strip}</div>
-  <div class="card"><h2>Energía estimada</h2><span class="big">${fmt(t.kcal)}</span>kcal · ${fmt(t.p)} g de proteína<div class="sub" style="margin:2px 0 4px">${t.n} de ${t.de||5} comidas elegidas. Calculado con los alimentos del texto, es orientativo.</div>
+  <div class="card"><h2>Energía estimada</h2><span class="big">${fmt(t.kcal)}</span>kcal · P ${fmt(t.p)} · C ${fmt(t.c)} · G ${fmt(t.f)}<div class="sub" style="margin:2px 0 4px">${t.n} de ${t.de||5} comidas elegidas. Calculado con los alimentos del texto, es orientativo.</div>
   ${t.faltan.length?`<div class="sub" style="color:var(--warn);margin-bottom:4px">Sin contar: ${esc(t.faltan.join(', '))}</div>`:''}</div>
   ${comidas.map(tarjeta).join('')}
   ${t.n?`<div class="card"><h2>Mover este día</h2><label>Otro día<input type="date" id="otrodia" value="${addDays(day,1)}"></label><button class="btn" data-a="copiar" style="margin-top:0">Copiar a ese día</button><button class="btn" data-a="cambiar">Intercambiar con ese día</button></div>`:''}
@@ -180,7 +180,7 @@ function vBanco(){
   const lista=banco();
   return `<h1>Banco de comidas</h1><p class="sub" style="margin-bottom:12px">Todo lo de tus dietas y lo que añadas. Desde cada día, "Otra del banco".</p>${barraBanco()}<div class="card" id="nada" hidden>Ninguna comida coincide.</div>
   <form class="card" id="propia"><h2>Añadir comida tuya</h2><label>Comida<select id="pr-c">${ORDEN.map(c=>`<option>${c}</option>`).join('')}</select></label><label>Alimentos y cantidades<textarea id="pr-t" required placeholder="80 gr de arroz, 150 gr de pollo"></textarea></label><button class="btn primary" style="margin-top:0">Guardar en el banco</button></form>
-  ${ORDEN.map(c=>{const de=lista.filter(o=>o.comida===c);return de.length?`<div class="card" data-cat="${c}"><h2>${c} · ${de.length}</h2>${de.map(o=>{const e=estimar(o.texto);return `<div class="opt">${o.texto.map(esc).join('<br>')}<span class="k">${e.kcal?'≈ '+fmt(e.kcal)+' kcal · ':''}${esc(o.origen)}</span>${o.i!=null?`<button class="btn" data-a="quitar" data-v="${o.i}">Borrar</button>`:''}</div>`}).join('')}</div>`:''}).join('')}`;
+  ${ORDEN.map(c=>{const de=lista.filter(o=>o.comida===c);return de.length?`<div class="card" data-cat="${c}"><h2>${c} · ${de.length}</h2>${de.map(o=>{const e=estimar(o.texto);return `<div class="opt">${o.texto.map(esc).join('<br>')}<span class="k">${e.kcal?'≈ '+fmt(e.kcal)+' kcal · P '+fmt(e.p)+' · C '+fmt(e.c)+' · G '+fmt(e.f)+' · ':''}${esc(o.origen)}</span>${o.i!=null?`<button class="btn" data-a="quitar" data-v="${o.i}">Borrar</button>`:''}</div>`}).join('')}</div>`:''}).join('')}`;
 }
 // lista de la compra: suma las cantidades de lo elegido en la semana
 let semanaCompra=0;

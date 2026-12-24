@@ -35,7 +35,7 @@ function leerLineas(lines){
     const o=/^OPCI[OÓ]N\s*(\d+)\s*[:.]?\s*(.*)$/i.exec(l);
     if(o){op={n:+o[1],cuando:'',texto:[]};if(o[2])op.texto.push(o[2]);sec.opciones.push(op);sup=false;continue}
     // la columna de suplementos se cuela entre las opciones del desayuno
-    const x=/(\d+\s*c[aá]psulas? de|\d+\s*gr de creatina)/i.exec(l);
+    const x=/(recomendaci[oó]n\s*:|\d+\s*c[aá]psulas? de|\d+\s*grs?\.?\s*(?:de\s+)?creatina)/i.exec(l);
     if(x){
       const antes=l.slice(0,x.index).trim();
       if(antes&&op)op.texto.push(antes);
@@ -53,6 +53,20 @@ function leerLineas(lines){
   for(const s of out.secciones)for(const o of s.opciones)o.texto=o.texto.reduce((a,l)=>{
     if(a.length&&(/^[a-záéíóúñ(,]/.test(l)||/[,+]$|\b(de|y|con|en|al|a|o|un|una|el|la)$/i.test(a[a.length-1])))a[a.length-1]+=' '+l;else a.push(l);return a;
   },[]);
+  out.secciones=ordena(out.secciones);
   return out;
+}
+// A veces el PDF entrega el título de la comida siguiente antes de las últimas opciones de la anterior:
+// las que siguen la numeración vuelven a su sitio. También se quitan las comidas sin pautar.
+function ordena(secciones){
+  const res=[];
+  for(const s of secciones){
+    const ant=res[res.length-1];
+    while(ant&&s.opciones.length&&ant.opciones.length&&s.opciones[0].n>1&&s.opciones[0].n===ant.opciones[ant.opciones.length-1].n+1)ant.opciones.push(s.opciones.shift());
+    const igual=res.find(x=>x.comida===s.comida);
+    if(igual)igual.opciones.push(...s.opciones);else res.push({...s});
+  }
+  for(const s of res)s.opciones=s.opciones.filter(o=>o.texto.length&&!/^no pautad[oa]$/i.test(o.texto.join(' ').trim()));
+  return res.filter(s=>s.opciones.length);
 }
 const leerDieta=async buf=>leerLineas(await lineasPdf(buf));
