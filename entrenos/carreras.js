@@ -101,6 +101,7 @@ function vCarrRes(){
   ${ops.length?`<label class="sub" style="display:block;margin-top:12px">Comparar con<select id="carr-con">${ops.map(x=>`<option value="${esc(x.v)}"${x===o?' selected':''}>${esc(x.n)}</option>`).join('')}</select></label>`:''}</div>
   ${lista('Donde ganaste tiempo',mejor)}${lista('Donde lo perdiste',peor)}
   <div class="card"><h3>Parciales</h3><div class="par">${filas.map(f=>`<div><span>${esc(f.n)}</span><b>${hms(f.s)}</b>${f.d==null?'<i></i>':delta(f.d)}${f.d==null?'':`<u><s class="${f.d>0?'mal':'bien'}" style="width:${(Math.abs(f.d)/tope*50).toFixed(1)}%"></s></u>`}</div>`).join('')}</div></div>
+  <button class="btn" data-st="res">Crear sticker</button>
   <div class="dos">${equipoOk?`<button class="btn ghost" data-c="comp">${r.sh?'Dejar de compartir':'Compartir'}</button>`:''}<button class="btn ghost" data-c="borra">Borrar</button></div>
   ${equipoOk&&!r.sh?'<p class="sub" style="margin:12px 2px">Para compararte con otro, los dos tenéis que haber compartido una carrera del mismo tipo.</p>':''}`;
 }
