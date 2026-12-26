@@ -92,6 +92,11 @@ async function enviaMensaje(){
   }catch(x){toast('No se ha enviado: '+x.message)}
 }
 
+// en tu propio modo (sin acceso de atleta) no hay saludo: solo las entradas a recuerdos y equipo
+function accesos(){
+  return `<div class="card"><div style="display:grid;grid-template-columns:${equipoOk?'1fr 1fr':'1fr'};gap:8px"><button class="btn ghost" style="margin:0" data-r="abrir">Recuerdos</button>${equipoOk?'<button class="btn ghost" style="margin:0" data-s="equipo">Equipo</button>':''}</div></div>`;
+}
+
 /* ---------- muro del equipo ---------- */
 function gapi(path,opt){
   const c=cfg();
@@ -155,7 +160,7 @@ async function mandaAnimo(id){
 
 document.addEventListener('submit',e=>{if(e.target.id==='f-msg'){e.preventDefault();enviaMensaje()}});
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-s]');if(!t||!(esAtleta()||equipoOk))return;const a=t.dataset.s;
+  const t=e.target.closest('[data-s]');if(!t||!(esAtleta()||equipoOk||t.dataset.s==='hoy'))return;const a=t.dataset.s;
   if(a==='hoy'){tab=tab==='equipo'&&!esAtleta()?'prog':'hoy';render();scrollTo(0,0)}
   else if(a==='msg'){tab='msg';open=null;localStorage.setItem('msg-visto',Date.now());render();scrollTo(0,0)}
   else if(a==='logros'){tab='logros';open=null;render();scrollTo(0,0)}

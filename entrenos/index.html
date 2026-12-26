@@ -716,7 +716,7 @@ function vHoy(){
   const race=S.plan.race,left=race?Math.round((pd(race.date)-pd(t))/864e5):null;
   const d=pd(t);
   let h=header('Hoy',`${DW[d.getDay()]} ${short(t)}`);
-  if(esAtleta())h+=saludo();
+  h+=esAtleta()?saludo():cfg()?accesos():'';
   if(S.plan.sessions.length){const w=weekStats(monday(t));h+=`<div class="hero">${now.length?`Hoy toca ${esc(now[0].kind.toLowerCase())}.`:'Hoy no hay sesión.'}${left>0?` <em>Faltan ${left} días para ${esc(race.short||'la carrera')}.</em>`:''}</div><div class="facts">${S.plan.minRuns===0?w.runs+(w.runs===1?' carrera':' carreras'):w.runs+'/'+(S.plan.minRuns||3)+' carreras'}${w.keys?` / ${w.kd}/${w.keys} claves`:''}${w.ss.length?` / ${w.done}/${w.ss.length} sesiones`:''}</div>`}
   if(!S.plan.sessions.length)return h+`<div class="card empty">${cfg()?'Todavía no hay plan cargado.':'Conecta tu repositorio privado para ver tus entrenos.'}</div>${cfg()?'':'<button class="btn" data-a="gh">Entrar</button>'}`;
   h+=seg('htab',hTab,[['dia','Entreno'],['sem','Semana'],['yo','Cómo estoy']]);
@@ -1027,7 +1027,7 @@ function render(){
   document.body.classList.toggle('entrada',!cfg());
   if(!cfg()){$('#nav').innerHTML='';$('#view').innerHTML=vEntrada();paint();return}
   document.body.classList.toggle('gym',(!!gym||tab==='timer'||tab==='salida')&&tab!=='gh');
-  $('#view').innerHTML=tab==='subida'&&subida?vSubida():tab==='gh'?vGh():tab==='timer'?vTimer():tab==='salida'&&S.salida?vSalida():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='msg'&&esAtleta()?vMensajes():tab==='equipo'?vEquipo():tab==='recuerdos'&&esAtleta()?vRecuerdos():tab==='logros'&&esAtleta()?vLogros():tab==='yo'&&esAtleta()?vPerfil():tab==='bank'?(esAtleta()?vMyBank():vBank()):tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
+  $('#view').innerHTML=tab==='subida'&&subida?vSubida():tab==='gh'?vGh():tab==='timer'?vTimer():tab==='salida'&&S.salida?vSalida():gym&&byId(gym)?vGym():open?vSession():tab==='cal'?vCal():tab==='msg'&&esAtleta()?vMensajes():tab==='equipo'?vEquipo():tab==='recuerdos'?vRecuerdos():tab==='logros'&&esAtleta()?vLogros():tab==='yo'&&esAtleta()?vPerfil():tab==='bank'?(esAtleta()?vMyBank():vBank()):tab==='salud'?vSalud():tab==='prog'?vProg():vHoy();
   if(tab==='cal'&&!open&&!gym)$('#view').insertAdjacentHTML('beforeend',botonSubir());
   $('#nav').innerHTML=[['hoy','Hoy'],['cal','Calendario'],['salud','Salud'],['bank','Banco'],['prog','Progreso'],...(esAtleta()?[['yo','Perfil']]:[])].filter(([k])=>k==='yo'||(esAtleta()?k==='bank'||(k!=='salud'&&ve(k)):ve(k))).map(([k,n])=>`<button data-a="tab" data-v="${k}" data-t="${n}" aria-label="${n}" ${tab===k&&!open?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')+(ve('comidas')?'<a href="'+(cfg()?.acceso?'dieta.html':'../')+'" data-t="Dieta" aria-label="Ir a Dieta"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 8h3v10"/></svg>Dieta</a>':'');
   const ini=esAtleta()?iniciales():S.config?.iniciales;if(ini)$('#nav').style.setProperty('--ini',JSON.stringify(ini));
