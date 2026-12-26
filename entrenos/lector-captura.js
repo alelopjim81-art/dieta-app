@@ -33,6 +33,11 @@ function leeTexto(texto){
     const f={s:segundos(m[2]),km:parseFloat(m[3].replace(',','.')),fc:+m[4],cad:+m[5]};
     if(/total/i.test(m[1]))Object.assign(total,f);else filas.push(f);
   }
+  // si la fila Total no se lee, se suma de los tramos (no vale coger la hora de una fila suelta)
+  if(total.s===undefined&&filas.length>1){
+    total.s=filas.reduce((n,f)=>n+f.s,0);total.km=Math.round(filas.reduce((n,f)=>n+f.km,0)*100)/100;
+    for(const k of ['fc','cad'])total[k]=Math.round(filas.reduce((n,f)=>n+f[k]*f.s,0)/total.s);
+  }
   if(total.s===undefined){
     // captura de resumen: lo que se reconozca
     const km=/(\d{1,3}[.,]\d{1,2})\s*km\b/i.exec(texto),kcal=/kcal\D{0,4}(\d{2,4})|(\d{2,4})\s*kcal/i.exec(texto);
@@ -47,13 +52,15 @@ function leeTexto(texto){
 function reparte(filas,bloques){
   const out=[];let j=0;
   for(const b of bloques){
-    const D=serDist(b);if(!D)continue;
-    D.forEach((metros,i)=>{
+    const D=serDist(b),T=D?null:serTime(b);if(!D&&!T)continue;
+    const vale=(f,i)=>f.s/f.km<450&&(D?Math.abs(f.km*1000-D[i])<=Math.max(15,D[i]*.05):Math.abs(f.s-T[Math.min(i,T.length-1)])<=Math.max(5,T[Math.min(i,T.length-1)]*.05));
+    // por tiempo se cogen también las series hechas de más
+    for(let i=0;i<(D?D.length:30);i++){
       for(let k=j;k<filas.length;k++){
-        const f=filas[k],m=f.km*1000;
-        if(Math.abs(m-metros)<=Math.max(15,metros*.05)&&f.s/f.km<450){out.push({bloque:b.title,i,metros,...f});j=k+1;break}
+        const f=filas[k];
+        if(vale(f,i)){out.push({bloque:b.title,i,metros:D?D[i]:Math.round(f.km*1000),porTiempo:!D,...f});j=k+1;break}
       }
-    });
+    }
   }
   return out;
 }
@@ -80,15 +87,16 @@ async function leerCaptura(url,caja){
 function rellenar(){
   if(!leido||leido.id!==open)return;
   const pon=(el,v)=>{if(el){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}};
-  const de=(attr,b)=>[...document.querySelectorAll(`[data-${attr}]`)].filter(e=>e.getAttribute('data-'+attr)===b);
-  for(const x of leido.series){
-    const en=attr=>de(attr,x.bloque).find(e=>+e.dataset.i===x.i);
-    pon(en('split'),tiempoCorto(x.s).replace(':',''));pon(en('sfc'),String(x.fc));pon(en('scad'),String(x.cad));
-  }
   const notas=document.querySelector('#notes');
   if(leido.resumen&&notas){
     const linea='Reloj: '+leido.resumen;
     if(!notas.value.includes(linea))pon(notas,(notas.value?notas.value.trimEnd()+'\n':'')+linea);
   }
+  touch(open,l=>{for(const x of leido.series){
+    const pon2=(k,v)=>{((l[k]??={})[x.bloque]??=[])[x.i]=v};
+    pon2('splits',tiempoCorto(x.s));pon2('splitsFc',String(x.fc));pon2('splitsCad',String(x.cad));
+    if(x.porTiempo)pon2('splitsM',x.metros);
+  }});
+  render();
   toast('Datos rellenados');
 }
